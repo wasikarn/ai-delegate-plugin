@@ -18,16 +18,16 @@ class TestMainModuleExecution:
     def test_main_module_runs_main(self):
         """__main__.py calls main when executed."""
         import subprocess
+        import sys
 
         # Run the module as a script
         result = subprocess.run(
-            ["python3", "-m", "ai_delegate", "--help"],
+            [sys.executable, "-m", "ai_delegate", "--help"],
             capture_output=True,
             text=True,
         )
 
-        # Should show help or error (not crash)
-        assert result.returncode in [0, 1, 2]  # 0=success, 1/2=error/help
+        assert result.returncode == 0, result.stderr
 
 
 class TestClientInit:

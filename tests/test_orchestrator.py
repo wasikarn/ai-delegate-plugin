@@ -167,7 +167,7 @@ class TestDebateOrchestrator:
         orchestrator.analyze(sample_code)
 
         # Should have logged expert completion
-        assert "completed" in caplog.text.lower()
+        assert "Expert] completed" in caplog.text
 
 
 class TestDebateOrchestratorComponents:

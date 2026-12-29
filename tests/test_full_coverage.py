@@ -361,4 +361,4 @@ class TestCLIMainBlockDirect:
             text=True,
         )
         # Should exit cleanly (help displays and exits)
-        assert result.returncode in [0, 1, 2]
+        assert result.returncode == 0, result.stderr
