@@ -14,6 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      # Bugs only (undefined, redefined or unused names, syntax), not the style rules in pyproject.toml, which the code does not pass yet.
-      - run: uv run --locked --extra dev ruff check --select E9,F .
+      # Bugs only (undefined, redefined or unused names, syntax, `or True`), not the style rules in pyproject.toml, which the code does not pass yet.
+      - run: uv run --locked --extra dev ruff check --select E9,F,SIM222 .
       - run: uv run --locked --extra dev pytest -q
