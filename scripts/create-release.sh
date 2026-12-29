@@ -61,11 +61,6 @@ First release of ai-delegate-plugin!
 - PostToolUse: Auto-audit
 - SubagentStart/Stop: Context injection + quality gates
 
-## Tests
-- 164 tests, 97% coverage
-- test_complexity.py: 25 tests
-- test_supervisor.py: 30 tests
-
 ## Documentation
 - Architecture flow diagram
 - Research application summary

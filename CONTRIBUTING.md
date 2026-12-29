@@ -43,7 +43,7 @@ pytest tests/ -v
 pytest tests/ -v --cov=ai_delegate
 
 # Run specific test file
-pytest tests/test_complexity.py -v
+pytest tests/test_client.py -v
 ```
 
 ## Code Style

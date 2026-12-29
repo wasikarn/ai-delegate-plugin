@@ -63,7 +63,7 @@ class TestCLIVerboseTraceback:
             capture_output=True,
             text=True,
         )
-        assert result.returncode in [0, 2]
+        assert result.returncode == 0, result.stderr
 
 
 class TestClientLoggingPaths:
