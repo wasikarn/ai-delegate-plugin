@@ -2,7 +2,7 @@
 
 **Multi-agent AI delegation framework with domain expert debate.**
 
-[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
+[![Version](https://img.shields.io/badge/version-0.3.2-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![checks](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml)
 
@@ -76,9 +76,8 @@ config = TaskConfig.from_task_type("audit", sparse_topology_k=2)
 - **UserPromptSubmit** - Keyword detection for analysis tasks
 - **PreToolUse** - Validate ai-delegate commands
 - **PostToolUse** - Suggest an audit after a sensitive file changes
-- **SubagentStart/Stop** - Context injection + quality gates
+- **SubagentStart** - Focus areas for the expert agents
 - **Stop** - Log finding counts to stderr
-- **PostCompact** - Restore debate context
 
 ---
 
@@ -295,10 +294,8 @@ poetry.lock
 | `detect-analysis-task.sh` | UserPromptSubmit | Detect keywords, suggest skill |
 | `validate-ai-command.sh` | PreToolUse/Bash | Validate ai-delegate commands |
 | `expert-context.sh` | SubagentStart | Inject domain context |
-| `expert-gate.sh` | SubagentStop | Quality gate for expert outputs |
 | `auto-audit.sh` | PostToolUse/Write | Suggest an audit for sensitive files |
 | `analysis-summary.sh` | Stop | Log finding counts to stderr |
-| `restore-debate-context.sh` | PostCompact | Restore debate context |
 
 ---
 
@@ -408,10 +405,8 @@ ai-delegate-plugin/
 │   ├── detect-analysis-task.sh
 │   ├── validate-ai-command.sh
 │   ├── expert-context.sh
-│   ├── expert-gate.sh
 │   ├── auto-audit.sh
-│   ├── analysis-summary.sh
-│   └── restore-debate-context.sh
+│   └── analysis-summary.sh
 ├── tests/
 │   ├── test_client.py
 │   └── test_orchestrator.py

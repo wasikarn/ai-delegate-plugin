@@ -143,7 +143,7 @@ model = model_config["model"]
 
 1. **Keep 3 experts** (optimal)
 2. **Use parallel execution** (already implemented)
-3. **Add quality gates** (already have expert-gate.sh)
+3. **Add quality gates**
 4. **Implement cost tiers:**
 
 ```python

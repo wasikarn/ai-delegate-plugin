@@ -1,5 +1,5 @@
 {
-  "description": "Hooks for ai-delegate plugin — routing, context injection, and quality gates (SessionStart removed for OMC compatibility)",
+  "description": "Hooks for ai-delegate plugin — routing and context injection (SessionStart removed for OMC compatibility)",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -40,23 +40,11 @@
     ],
     "SubagentStart": [
       {
-        "matcher": "security-expert|performance-expert|architecture-expert|refactor-expert|migrate-expert|testing-expert|code-quality-expert|database-expert",
+        "matcher": "^ai-delegate:.+-expert$",
         "hooks": [
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/expert-context.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "matcher": "security-expert|performance-expert|architecture-expert|refactor-expert|migrate-expert|testing-expert|code-quality-expert|database-expert",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/expert-gate.sh",
             "timeout": 10
           }
         ]
@@ -69,17 +57,6 @@
             "type": "command",
             "async": true,
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/analysis-summary.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/restore-debate-context.sh",
             "timeout": 10
           }
         ]

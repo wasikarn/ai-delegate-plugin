@@ -5,7 +5,7 @@ Multi-agent adaptive delegation framework with domain expert debate system.
 Supports Ollama (GLM/Kimi cloud) with Claude fallback.
 """
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 __author__ = "KoBig"
 
 from .client import AIClient, BackendClient

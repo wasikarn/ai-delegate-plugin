@@ -1,3 +1,4 @@
+import re
 import subprocess
 import json
 import pytest
@@ -86,3 +87,18 @@ def test_prompt_hook_suggests_an_agent_when_the_cli_has_no_task(prompt, agent):
     assert agent in context
     assert "ai-delegate " not in context
     assert (HOOK.parent.parent / "agents" / f"{agent}.md").exists()
+
+
+@pytest.mark.parametrize("agent", sorted(p.stem for p in (HOOK.parent.parent / "agents").glob("*.md")))
+def test_expert_hook_runs_for_the_plugin_agent_name(agent):
+    """Claude Code sends plugin agents as "<plugin>:<agent>"."""
+    name = f"ai-delegate:{agent}"
+    entry = json.loads((HOOK.parent / "hooks.json").read_text())["hooks"]["SubagentStart"][0]
+    assert re.search(entry["matcher"], name)
+    out = subprocess.run(["bash", str(HOOK.parent / "expert-context.sh")], input=json.dumps({"agent_type": name}), capture_output=True, text=True).stdout
+    assert "Focus on" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_every_hook_script_is_registered():
+    registered = re.findall(r"hooks/([\w-]+\.sh)", (HOOK.parent / "hooks.json").read_text())
+    assert sorted(registered) == sorted(p.name for p in HOOK.parent.glob("*.sh"))

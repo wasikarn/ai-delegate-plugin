@@ -6,7 +6,7 @@ license: MIT
 compatibility: Python 3.10+. Ollama server; Claude CLI for fallback.
 metadata:
   author: KoBig
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # AI Delegation Framework

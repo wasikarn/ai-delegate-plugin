@@ -128,7 +128,6 @@ Claude Code receives findings → Presents to user
 | `PreToolUse/Bash` | Before Bash command | Validate ai-delegate commands |
 | `PostToolUse/Write` | After file edit | Suggest an audit for sensitive files |
 | `SubagentStart` | Expert spawns | Inject domain context |
-| `SubagentStop` | Expert finishes | Validate output format |
 | `Stop` | Claude finishes | Log finding counts to stderr |
 
 ## Agent Orchestration
@@ -141,8 +140,6 @@ Claude Code
     │       ├─► Hook: SubagentStart → inject context
     │       │
     │       └─► Analyzes code
-    │               │
-    │               └─► Hook: SubagentStop → validate output
     │
     └─► Receives findings from all experts
             │

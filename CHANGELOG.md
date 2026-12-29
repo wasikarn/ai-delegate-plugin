@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-29
+
+### Fixed
+
+- **`expert-context.sh`** never ran: its matcher missed the `ai-delegate:` prefix of plugin agents. It now gives each expert its focus areas, and no longer asks for an output format that contradicts the agent's own
+
+### Removed
+
+- **`expert-gate.sh`** (SubagentStop) — never ran, and read a field Claude Code does not send
+- **`restore-debate-context.sh`** (PostCompact) — nothing wrote the file it read, and PostCompact output does not reach Claude
+
 ## [0.3.1] - 2026-12-29
 
 ### Fixed
