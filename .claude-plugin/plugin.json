@@ -1,7 +1,7 @@
 {
   "name": "ai-delegate",
   "description": "Multi-agent AI delegation framework with domain expert debate. Runs experts on Ollama cloud models by default, with Claude as fallback.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "keywords": [
     "ai",
