@@ -21,9 +21,13 @@ if ! grep -q "ai-delegate" "$TRANSCRIPT_PATH" 2>/dev/null; then
 fi
 
 # Count findings by severity (rough estimation from transcript)
-HIGH_COUNT=$(grep -c '"severity":\s*"high"\|"severity":\s*"critical"' "$TRANSCRIPT_PATH" 2>/dev/null || echo "0")
-MEDIUM_COUNT=$(grep -c '"severity":\s*"medium"' "$TRANSCRIPT_PATH" 2>/dev/null || echo "0")
-LOW_COUNT=$(grep -c '"severity":\s*"low"' "$TRANSCRIPT_PATH" 2>/dev/null || echo "0")
+# Findings sit inside JSON strings there, so their quotes are escaped: \"severity\": \"high\"
+count_severity() {
+    { grep -oE "\"severity\\\\*\":[[:space:]]*\\\\*\"($1)\\\\*\"" "$TRANSCRIPT_PATH" || true; } | wc -l | tr -d ' '
+}
+HIGH_COUNT=$(count_severity "high|critical")
+MEDIUM_COUNT=$(count_severity "medium")
+LOW_COUNT=$(count_severity "low")
 
 # Log to stderr (Stop hook must not write to stdout)
 echo "[ai-delegate] Session summary: HIGH=${HIGH_COUNT} MEDIUM=${MEDIUM_COUNT} LOW=${LOW_COUNT}" >&2

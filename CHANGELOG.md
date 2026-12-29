@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hooks** failed when the plugin path has a space
+- **`analysis-summary.sh`** never counted findings, and printed a zero as two lines
+
 ## [0.3.2] - 2026-12-29
 
 ### Fixed

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/detect-analysis-task.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/detect-analysis-task.sh\"",
             "timeout": 10,
             "statusMessage": "Analyzing prompt..."
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/validate-ai-command.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/validate-ai-command.sh\"",
             "timeout": 5
           }
         ]
@@ -32,7 +32,7 @@
           {
             "type": "command",
             "async": true,
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/auto-audit.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/auto-audit.sh\"",
             "timeout": 10
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/expert-context.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/expert-context.sh\"",
             "timeout": 10
           }
         ]
@@ -56,7 +56,7 @@
           {
             "type": "command",
             "async": true,
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/analysis-summary.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/analysis-summary.sh\"",
             "timeout": 10
           }
         ]

@@ -1,4 +1,5 @@
 import re
+import shutil
 import subprocess
 import json
 import pytest
@@ -102,3 +103,31 @@ def test_expert_hook_runs_for_the_plugin_agent_name(agent):
 def test_every_hook_script_is_registered():
     registered = re.findall(r"hooks/([\w-]+\.sh)", (HOOK.parent / "hooks.json").read_text())
     assert sorted(registered) == sorted(p.name for p in HOOK.parent.glob("*.sh"))
+
+
+def test_hook_commands_run_from_a_path_with_a_space(tmp_path):
+    root = tmp_path / "Application Support"
+    shutil.copytree(HOOK.parent, root / "hooks")
+    events = json.loads((HOOK.parent / "hooks.json").read_text())["hooks"]
+    commands = [h["command"] for groups in events.values() for g in groups for h in g["hooks"]]
+    assert commands
+    for command in commands:
+        command = command.replace("${CLAUDE_PLUGIN_ROOT}", str(root))
+        result = subprocess.run(["bash", "-c", command], input="{}", capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("severities,expected", [
+    ([], "HIGH=0 MEDIUM=0 LOW=0"),
+    (["high", "critical", "low"], "HIGH=2 MEDIUM=0 LOW=1"),
+])
+def test_summary_hook_counts_findings_in_a_transcript(tmp_path, severities, expected):
+    report = json.dumps({"findings": [{"severity": s} for s in severities]})
+    transcript = tmp_path / "t.jsonl"
+    transcript.write_text(json.dumps({"tool": "ai-delegate", "content": report}) + "\n")
+    result = subprocess.run(
+        ["bash", str(HOOK.parent / "analysis-summary.sh")],
+        input=json.dumps({"transcript_path": str(transcript)}), capture_output=True, text=True,
+    )
+    assert result.returncode == 0
+    assert result.stderr == f"[ai-delegate] Session summary: {expected}\n"
