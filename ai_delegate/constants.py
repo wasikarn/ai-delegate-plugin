@@ -341,7 +341,7 @@ GLM_MODELS: Dict[str, str] = {
 
 
 # Maps model name prefixes to CLI type (longest prefix wins)
-# Used by cli.py to select cli_type without SmartRouter
+# Used by cli.py to select cli_type from the model name
 _MODEL_CLI_MAP: Dict[str, str] = {
     "glm": "ollama",
     "kimi": "ollama",

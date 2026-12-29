@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Documentation
+
+- **Docs match the code again** — removed SmartRouter, supervisor+worker, the CLI budget mode, Gemini/Codex and other options that do not exist
+  - Deleted `docs/budget-mode.md` and the `smart-router`, `token-efficiency` and `examples` skill references
+  - Added a Known Limitations section to the README
+- **`scripts/create-release.sh`** — the tag message is the CHANGELOG section of the version; the script stops when there is none
+
 #### CLI Backend Consolidation
 
 - **Removed Gemini and Codex CLI support** — Consolidated to Ollama + Claude fallback

@@ -20,15 +20,3 @@ Consensus-based processing levels.
 | review | Consensus-based | Balanced approach |
 | analyze | Consensus-based | Performance varies |
 | refactor | Consensus-based | Improvements incremental |
-
-## Fallback Chain
-
-```
-Primary: Ollama (glm-5:cloud, kimi-k2.5:cloud)
-    ↓ not available
-Gemini CLI (gemini-2.0-flash)
-    ↓ not available
-Codex CLI (o3-mini)
-    ↓ not available
-Claude CLI (sonnet/opus)
-```

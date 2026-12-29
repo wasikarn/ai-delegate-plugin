@@ -1,17 +1,17 @@
 # AI Delegate Plugin
 
-Claude Code plugin for multi-agent AI delegation with smart CLI routing and domain expert debate system.
+Claude Code plugin for multi-agent AI delegation with domain expert debate.
 
 ## Architecture
 
 ```
-SmartRouter → DebateOrchestrator
-├── ExpertRunner (parallel, budget models via Ollama)
+cli.py (task type → default model) → BackendClient → DebateOrchestrator
+├── ExpertRunner (parallel)
 │   ├── OWASP Expert → findings
 │   ├── Auth Expert → findings
 │   └── Input Expert → findings
 ├── ConsensusCalculator (80% agreement threshold)
-└── Adjudicator (Sonnet) → final verdict
+└── Adjudicator (same model as the client) → final verdict
 ```
 
 ## Model Selection
@@ -27,31 +27,9 @@ SmartRouter → DebateOrchestrator
 | refactor | kimi-k2.5:cloud | Ollama |
 | migrate | kimi-k2.5:cloud | Ollama |
 
-### Budget Mode (Cost Savings)
+### Fallback
 
-| Complexity | Default Model | Budget Model |
-|------------|---------------|---------------|
-| LOW | haiku | glm-5:cloud |
-| MEDIUM | glm-5:cloud | glm-5:cloud |
-| HIGH | sonnet | kimi-k2.5:cloud |
-
-### Fallback Priority
-
-1. Ollama (GLM/Kimi) - structured output, cost-effective
-2. Gemini - fast, multimodal
-3. Codex - code generation, reasoning
-4. Claude - fallback, safety
-
-## CLI Types
-
-```python
-class CLIType(Enum):
-    OLLAMA = "ollama"    # Priority 1
-    GEMINI = "gemini"    # Priority 2
-    CODEX = "codex"      # Priority 3
-    CLAUDE = "claude"    # Priority 4
-    GLM = "glm"          # Priority 5
-```
+Ollama stays rate limited after 3 tries → `claude` CLI with `sonnet`. Other Ollama errors raise.
 
 ## Constants Reference
 
@@ -63,9 +41,9 @@ from ai_delegate.constants import (
     TokenLimits,         # LOW=2000, MEDIUM=4000, HIGH=8000
     ComplexityThresholds, # LOW_LINES=100, MEDIUM_LINES=500
     QualityThresholds,    # FAST=90%, STANDARD=70%
-    RetryConfig,         # MAX_RETRIES=3, API_TIMEOUT=300
+    RetryConfig,         # MAX_RETRIES=3, API_TIMEOUT=60
     TimeoutConfig,       # SUBPROCESS=60s, SDK_LOCAL=60s, SDK_CLOUD=180s
-    CLIPriority,         # OLLAMA=1, GEMINI=2, etc.
+    CLIPriority,         # OLLAMA=1, CLAUDE=2, GLM=3
     TaskTypes,           # AUDIT, ANALYZE, ARCHITECTURE, etc.
     WorkerConstants,     # DEFAULT_MAX_WORKERS=4
 )
@@ -84,8 +62,8 @@ from ai_delegate.constants import (
 ## Key Files
 
 - `ai_delegate/constants.py` - All centralized constants
-- `ai_delegate/router.py` - SmartRouter, CLI detection, model selection
-- `ai_delegate/supervisor.py` - Supervisor+Worker pattern
+- `ai_delegate/model_assigner.py` - ModelAssigner: agent → execution path (SDK, CLI, Agent) and model
+- `ai_delegate/model_selector.py` - Model lookup helpers over `MODEL_INFO`
 - `ai_delegate/debate/orchestrator.py` - Debate orchestration, heterogeneous models, sparse topology
 - `ai_delegate/models.py` - TaskConfig dataclass (expert_models, sparse_topology_k)
 - `ai_delegate/client.py` - BackendClient: Anthropic SDK → Ollama proxy (localhost:11434) with fallback
@@ -94,12 +72,12 @@ from ai_delegate.constants import (
 
 ### Heterogeneous Models (`TaskConfig.expert_models`)
 
-Per-expert model override — different experts can use different models:
+Per-expert model override. The override keeps the session client's `cli_type`, so give an Ollama session only Ollama models:
 
 ```python
 config = TaskConfig.from_task_type("audit", expert_models={
-    "owasp": "claude-sonnet-4-6",   # premium for OWASP
-    "auth": "kimi-k2.5:cloud",       # budget for auth
+    "owasp": "glm-5:cloud",
+    "auth": "kimi-k2.5:cloud",
 })
 ```
 

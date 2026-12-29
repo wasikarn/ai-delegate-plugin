@@ -1,7 +1,7 @@
 ---
 name: ai-delegate
-description: Multi-agent code analysis with domain experts. Use for security audits, performance analysis, architecture reviews, and code reviews. Analyzes code through multiple expert perspectives and synthesizes findings.
-argument-hint: <task> [--file <path>] [--model <model>] [--budget] [--domains <domains>]
+description: Multi-agent code analysis with domain experts. Use for security audits, performance analysis, architecture reviews, refactoring and migration analysis. Analyzes code through multiple expert perspectives and synthesizes findings.
+argument-hint: <task> [--file <path>] [--model <model>] [--tier <tier>]
 allowed-tools: ["Read", "Grep", "Glob", "Bash"]
 ---
 
@@ -16,42 +16,34 @@ Multi-agent code analysis with domain expert debate system.
 | `audit` | Security audit | OWASP, Auth, Input |
 | `analyze` | Performance analysis | Complexity, Database, Memory |
 | `architecture` | Design review | Patterns, SOLID, Scalability |
-| `review` | Code review | All domains |
+| `review` | Code review | No experts configured yet |
 | `refactor` | Refactoring analysis | Simplification, Patterns |
 | `migrate` | Migration risks | API, Dependencies |
 
 ## Options
 
 ```
---file <path>      File or directory to analyze
+--file <path>      File to analyze (not a directory)
 --model <model>    Override model selection
---budget           Use budget mode (DeepSeek)
---domains <list>   Comma-separated domains for review
---tier <tier>      Quality tier: fast, standard, deep
+--tier <tier>      Quality tier: auto, fast, standard, deep
 ```
 
 ## Examples
 
 ```bash
 # Security audit
-ai-delegate audit --file src/auth.py
+ai-delegate audit --tier fast --file src/auth.py
 
 # Performance analysis with specific model
-ai-delegate analyze --file src/api.py --model gemini-2.0-flash
+ai-delegate analyze --tier fast --file src/api.py --model kimi-k2.5:cloud
 
 # Architecture review
-ai-delegate architecture --file ./src/
-
-# Multi-domain code review
-ai-delegate review src/main.py --domains security,performance
-
-# Budget mode for cost savings
-ai-delegate audit --file src/auth.py --budget
+ai-delegate architecture --tier fast --file src/service.py
 ```
 
 ## How It Works
 
-1. **Smart Router** detects available CLIs and selects the best one
+1. **Task type** sets the default model; `--model` overrides it
 2. **Expert Runner** spawns domain experts in parallel
 3. **Debate Phase** experts discuss findings
 4. **Adjudicator** synthesizes final verdict
@@ -64,26 +56,11 @@ ai-delegate audit --file src/auth.py --budget
 | 70-90% | STANDARD | Debate + adjudication |
 | < 70% | DEEP | Judge evaluation |
 
-## Python API
-
-```python
-from ai_delegate import SmartRouter, DebateOrchestrator, TaskConfig
-
-# Auto-select CLI and model
-router = SmartRouter()
-cli_type, model = router.select_cli_for_task("audit")
-
-# Run analysis
-config = TaskConfig.from_task_type("audit")
-orchestrator = DebateOrchestrator(model=model, task_config=config)
-verdict = orchestrator.analyze(content, tier="auto")
-```
-
 ## References
 
-See `skills/ai-delegate/references/` for detailed documentation on:
+Known limits are in `skills/ai-delegate/SKILL.md`. See `skills/ai-delegate/references/` for detailed documentation on:
 
 - Setup and CLI options
 - Domain experts and model selection
-- Quality tiers and fallback chains
+- Quality tiers
 - Python API usage

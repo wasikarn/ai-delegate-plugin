@@ -1,7 +1,7 @@
 {
   "name": "ai-delegate-plugin",
   "metadata": {
-    "description": "Multi-agent AI delegation framework with smart CLI routing and domain expert debate system."
+    "description": "Multi-agent AI delegation framework with domain expert debate. Runs experts on Ollama cloud models by default, with Claude as fallback."
   },
   "owner": {
     "name": "wasikarn"
@@ -10,7 +10,7 @@
     {
       "name": "ai-delegate",
       "source": "./",
-      "description": "Multi-agent AI delegation framework with smart CLI routing and domain expert debate system. Token optimization (82-98% savings), budget mode (98% cost reduction), complexity-based model selection, and supervisor+worker pattern.",
+      "description": "Multi-agent AI delegation framework with domain expert debate. Runs experts on Ollama cloud models by default, with Claude as fallback.",
       "version": "0.0.1",
       "author": {
         "name": "KoBig"
@@ -23,9 +23,7 @@
         "security",
         "performance",
         "architecture",
-        "code-review",
-        "token-optimization",
-        "budget-mode"
+        "code-review"
       ],
       "category": "productivity",
       "homepage": "https://github.com/wasikarn/ai-delegate-plugin#readme",

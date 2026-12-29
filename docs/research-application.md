@@ -3,6 +3,9 @@
 **Date:** 2026-04-04
 **Sources:** deep-research-2026-04-04.md, facebook-posts-analysis-2026-04-04.md
 
+> **Historical record (April 2026).** The proposals here are not all in the code: `router.py`, complexity-based model
+> selection and the supervisor+worker pattern were removed later. For how the plugin works now, read the README.
+
 ---
 
 ## Executive Summary

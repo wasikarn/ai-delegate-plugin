@@ -3,72 +3,66 @@
 ## Basic Usage
 
 ```python
-from ai_delegate import SmartRouter, DebateOrchestrator, TaskConfig
+from ai_delegate import BackendClient, ComplexityAssessor, DebateOrchestrator, TaskConfig
 
-# Auto-select CLI and model
-router = SmartRouter()
-cli_type, model = router.select_cli_for_task("audit")
+content = open("src/auth.py").read()
 
-# Create orchestrator with selected model
+# Rule-based size and keyword score, no AI call
+score = ComplexityAssessor.assess(content, "auth.py")
+print(score.level, score.domains)  # "low" | "medium" | "high"
+
+# BackendClient uses the Anthropic SDK against the local Ollama server
 config = TaskConfig.from_task_type("audit")
-orchestrator = DebateOrchestrator(model=model, task_config=config)
-verdict = orchestrator.analyze(content, tier="auto")
+client = BackendClient(model=config.default_model)
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
+
+print(verdict.tier_used, verdict.consensus_score)
+for finding in verdict.findings:
+    print(finding.severity, finding.issue)
 ```
 
-## Smart Router
+In `standard` and `deep` the adjudicated text is in `verdict.raw_output`; `verdict.findings` stays empty.
+
+## Per-expert Models and Sparse Topology
 
 ```python
-from ai_delegate.router import get_router, select_cli_and_model
+from ai_delegate import TaskConfig
 
-router = get_router()
-available = router.get_available_clis()
-# Returns: [CLIType.OLLAMA, CLIType.CLAUDE]
-
-# Automatic selection
-cli_type, model = select_cli_and_model("audit")
-# Returns: (CLIType.OLLAMA, "glm-5:cloud")
-
-# With model override
-cli_type, model = select_cli_and_model("audit", override_model="kimi-k2.5:cloud")
+config = TaskConfig.from_task_type(
+    "audit",
+    expert_models={"owasp": "glm-5:cloud", "auth": "kimi-k2.5:cloud"},
+    sparse_topology_k=2,  # each expert sees 2 peers in the debate
+)
 ```
 
-## Complexity Detection
+## Route Catalog Agents to Execution Paths
 
 ```python
-from ai_delegate.router import detect_complexity, ComplexityLevel
+from pathlib import Path
 
-complexity = detect_complexity(code_content, "audit")
-
-if complexity == ComplexityLevel.LOW:
-    # Use haiku for simple checks
-    model = "haiku"
-elif complexity == ComplexityLevel.MEDIUM:
-    # Use glm-5 for standard analysis
-    model = "glm-5:cloud"
-else:
-    # Use sonnet for complex reasoning
-    model = "sonnet"
-```
-
-## Debate Orchestrator
-
-```python
-from ai_delegate import DebateOrchestrator, TaskConfig
-
-config = TaskConfig(
-    task_type="audit",
-    domain="security",
-    experts=["owasp", "auth", "input"],
-    tier="deep"
+from ai_delegate import (
+    AgentCatalog, AgentExecutor, AgentExecutorConfig, AgentPool,
+    ComplexityAssessor, ExecutionPath, ModelAssigner,
 )
 
-orchestrator = DebateOrchestrator(config)
-result = orchestrator.analyze(
-    content=file_content,
-    file_path="src/auth.py"
-)
+agents = AgentCatalog().for_domains(["security"])
+complexity = ComplexityAssessor.assess_files([Path("src/auth.py")])
+assignments = ModelAssigner.assign_all(agents, complexity)
 
-print(result.summary)
-print(result.findings)
-print(result.consensus_score)
+pool = AgentPool(AgentExecutor(AgentExecutorConfig(repo_path=Path("."))))
+results = pool.run_parallel(
+    [a for a in assignments if a.path == ExecutionPath.CLI],
+    task="audit src/auth.py for security issues",
+)
 ```
+
+## Model Lookup
+
+```python
+from ai_delegate import get_model_for_task
+
+get_model_for_task("refactor")                       # "gemma4:31b-cloud"
+get_model_for_task("architecture", budget_mode=True)  # "glm-5:cloud"
+```
+
+The CLI does not use these helpers. It reads `DEFAULT_MODELS`, which differs for some tasks (`refactor`: kimi-k2.5:cloud).

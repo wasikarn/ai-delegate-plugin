@@ -26,7 +26,6 @@ User
 │  │  │  - architecture-expert                       │    │   │
 │  │  │                                              │    │   │
 │  │  │  Hooks:                                      │    │   │
-│  │  │  - SessionStart → auto-install               │    │   │
 │  │  │  - UserPromptSubmit → keyword detection      │    │   │
 │  │  │  - SubagentStart → context injection         │    │   │
 │  │  │  - etc.                                      │    │   │
@@ -41,19 +40,17 @@ User
 │                ai-delegate (Python Package)                  │
 │                                                              │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │              Smart Router                             │   │
+│  │              Model Selection                          │   │
 │  │                                                       │   │
-│  │  Detects: ollama ✓ | gemini ✗ | codex ✗ | claude ✓  │   │
-│  │                                                       │   │
-│  │  Selects: Ollama/glm-5:cloud for "audit"             │   │
+│  │  "audit" → glm-5:cloud via Ollama                    │   │
 │  └──────────────────────────────────────────────────────┘   │
   │
   ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    Ollama CLI                                │
+│              Ollama server (localhost:11434)                 │
 │                  (External AI Service)                        │
 │                                                              │
-│  $ ollama run glm-5:cloud --format json "..."               │
+│  Called through the Anthropic SDK                           │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -64,8 +61,8 @@ User
 | **User** | Initiator | Sends requests to Claude Code |
 | **Claude Code** | Main Orchestrator | Conversation, decides when to invoke plugins |
 | **ai-delegate-plugin** | Enhancement Layer | Skills, Agents, Hooks for code analysis |
-| **Python Package** | Implementation | Smart Router, Debate Orchestrator, Experts |
-| **Ollama/Gemini/Codex** | External AI | Delegated analysis tasks |
+| **Python Package** | Implementation | Model selection, Debate Orchestrator, Experts |
+| **Ollama** (Claude fallback) | External AI | Delegated analysis tasks |
 
 ## Trigger Flow
 
@@ -93,17 +90,14 @@ Claude Code recognizes the task and invokes:
 ### 4. Python Package Execution
 
 ```python
-# Smart Router selects CLI and model
-router = SmartRouter()
-cli_type, model = router.select_cli_for_task("audit")
-# Returns: (CLIType.OLLAMA, "glm-5:cloud")
+from ai_delegate import DEFAULT_MODELS, BackendClient
+
+client = BackendClient(model=DEFAULT_MODELS["audit"])  # glm-5:cloud
 ```
 
 ### 5. External AI Call
 
-```bash
-ollama run glm-5:cloud --format json "Analyze for security..."
-```
+`BackendClient` sends each prompt through the Anthropic SDK to `http://localhost:11434`.
 
 ### 6. Debate Process
 
@@ -130,13 +124,12 @@ Claude Code receives findings → Presents to user
 
 | Event | When | Action |
 |-------|------|--------|
-| `SessionStart` | Session begins | Auto-install Python package |
 | `UserPromptSubmit` | User sends prompt | Detect analysis keywords |
 | `PreToolUse/Bash` | Before Bash command | Validate ai-delegate commands |
-| `PostToolUse/Write` | After file edit | Auto-audit sensitive files |
+| `PostToolUse/Write` | After file edit | Suggest an audit for sensitive files |
 | `SubagentStart` | Expert spawns | Inject domain context |
 | `SubagentStop` | Expert finishes | Validate output format |
-| `Stop` | Claude finishes | Generate summary |
+| `Stop` | Claude finishes | Log finding counts to stderr |
 
 ## Agent Orchestration
 
@@ -161,7 +154,7 @@ Claude Code
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
 │   Claude    │────►│ ai-delegate │────►│   Ollama    │
-│    Code     │     │   Plugin    │     │    CLI      │
+│    Code     │     │   Plugin    │     │   server    │
 └─────────────┘     └─────────────┘     └─────────────┘
        │                   │                    │
        │                   │                    │
@@ -180,24 +173,16 @@ Claude Code
 ## Fallback Chain
 
 ```
-Primary: Ollama (glm-5:cloud, kimi-k2.5:cloud)
+Ollama (task default model)
     │
-    ├─► Not available? → Gemini CLI (gemini-2.0-flash)
-    │                         │
-    │                         ├─► Not available? → Codex CLI (o3-mini)
-    │                         │                         │
-    │                         │                         └─► Claude CLI (sonnet/opus)
-    │                         │
-    │                         └─► Fallback
-    │
-    └─► Rate limited? → Try next in chain
+    └─► Still rate limited after 3 tries → Claude CLI (sonnet)
 ```
 
 ## Key Points
 
 1. **Claude Code is always the entry point** - User interacts with Claude Code
 2. **Plugin enhances capabilities** - ai-delegate adds domain expertise
-3. **Smart Router optimizes** - Selects best available AI for task
+3. **Each task has a default model** - `--model` overrides it
 4. **Hooks automate** - Detect keywords, inject context, validate output
 5. **Agents parallelize** - Multiple experts analyze simultaneously
-6. **External AIs do the heavy lifting** - Ollama/Gemini/Codex run analysis
+6. **External AIs do the heavy lifting** - Ollama models run the analysis

@@ -6,7 +6,8 @@
 |-------|------|-----------|
 | `glm-5:cloud` | Cloud | Structured output, security, performance |
 | `kimi-k2.5:cloud` | Cloud | Reasoning, architecture, complex analysis |
-| `sonnet` | Cloud | Fallback when rate limited |
+| `gemma4:31b-cloud` | Cloud | Coding, vision |
+| `sonnet` | Claude CLI | Fallback when rate limited |
 
 ## Task-Model Mapping
 
@@ -23,8 +24,8 @@
 
 ```bash
 # Use specific model
-ai-delegate audit --model glm-5:cloud --file src/auth.py
-ai-delegate review --model kimi-k2.5:cloud --file src/
+ai-delegate audit --tier fast --model glm-5:cloud --file src/auth.py
+ai-delegate refactor --tier fast --model kimi-k2.5:cloud --file src/legacy.py
 
 # Fallback behavior
 # When rate limited: automatically switches to sonnet

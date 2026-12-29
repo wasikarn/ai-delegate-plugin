@@ -9,7 +9,7 @@
 | `architecture` | Architecture review | kimi-k2.5:cloud |
 | `refactor` | Refactoring analysis | kimi-k2.5:cloud |
 | `migrate` | Migration analysis | kimi-k2.5:cloud |
-| `review` | Multi-domain code review | kimi-k2.5:cloud |
+| `review` | Code review (no experts configured yet) | kimi-k2.5:cloud |
 
 ## Options
 
@@ -20,19 +20,29 @@
 | `--file <path>` | Read content from file |
 | `--output <format>` | Output format: json (default), text |
 | `--verbose, -v` | Enable verbose logging |
-| `-d, --domains` | Comma-separated domains (for review) |
+| `--format <format>` | json, adr, risk-matrix, playbook, perf-profile (overrides `--output`) |
+| `--elicit <lens>` | pre-mortem, first-principles, inversion, red-team, constraint-removal, all |
+| `--mode <mode>` | solo (default) or party |
+| `--flow <preset>` | quick, standard, bmad, enterprise (overrides `--tier` and `--elicit`) |
+| `--checkpoint` | Findings grouped by severity |
+| `--show-cost` | Estimated token usage and cost |
+| `--no-rating` | Skip the rating prompt |
+
+Subcommands: `rate`, `search`, `catalog`, `assess`, `consensus`, `assign`, `memory check`. Run each with `--help`.
+
+Known limits: see [SKILL.md](../SKILL.md).
 
 ## Input Methods
 
 ```bash
 # Pipe via stdin (quick snippets)
-echo "user_input = request.GET['id']" | ai-delegate audit
+echo "user_input = request.GET['id']" | ai-delegate audit --tier fast
 
 # Read from file
-ai-delegate audit --file src/auth.py
+ai-delegate audit --tier fast --file src/auth.py
 
-# Directory analysis (architecture)
-ai-delegate architecture --file ./src/
+# One file per run
+ai-delegate architecture --tier fast --file src/service.py
 ```
 
 ## Examples
@@ -41,20 +51,20 @@ ai-delegate architecture --file ./src/
 
 ```bash
 # Quick security audit
-echo "password = request.POST['pwd']" | ai-delegate audit
+echo "password = request.POST['pwd']" | ai-delegate audit --tier fast
 
 # Full file audit with deep tier
 ai-delegate audit --tier deep --file src/auth.py
 
 # Custom model for security
-ai-delegate audit --model glm-5:cloud --file src/auth.py
+ai-delegate audit --tier fast --model glm-5:cloud --file src/auth.py
 ```
 
 ### Performance Analysis
 
 ```bash
 # Performance analysis
-ai-delegate analyze --file src/api.py
+ai-delegate analyze --tier fast --file src/api.py
 
 # Deep performance analysis
 ai-delegate analyze --tier deep --file src/api.py
@@ -64,83 +74,49 @@ ai-delegate analyze --tier deep --file src/api.py
 
 ```bash
 # Review architecture documentation
-ai-delegate architecture --file ./docs/architecture.md
+ai-delegate architecture --tier fast --file ./docs/architecture.md
 
-# Review source directory
-ai-delegate architecture --file ./src/
-```
-
-### Multi-Domain Code Review
-
-```bash
-# Security + Performance domains
-ai-delegate review src/main.py -d security,performance
-
-# All domains (comprehensive)
-ai-delegate review src/ -d all
-
-# Specific domains
-ai-delegate review src/api.py -d security,architecture,refactor
+# Review a source file
+ai-delegate architecture --tier fast --file src/service.py
 ```
 
 ### Output Formats
 
 ```bash
 # JSON (default, machine-readable)
-ai-delegate audit --file src/auth.py
+ai-delegate audit --tier fast --file src/auth.py
 
 # Text (human-readable)
-ai-delegate audit --output text --file src/auth.py
+ai-delegate audit --tier fast --output text --file src/auth.py
 
 # Verbose logging
-ai-delegate analyze -v --file src/api.py
+ai-delegate analyze --tier fast -v --file src/api.py
 ```
 
 ## Output Format
 
-**JSON (default):**
+**JSON (default), `--tier fast`:**
 
 ```json
 {
   "task_type": "audit",
-  "consensus_score": 0.85,
-  "tier_used": "deep",
+  "consensus_score": 1.0,
+  "tier_used": "fast",
   "findings": [
-    {
-      "severity": "high",
-      "title": "XSS vulnerability in search",
-      "description": "User input not sanitized"
-    }
+    {"severity": "high", "issue": "SQL injection"}
   ],
-  "recommendations": [
-    "Sanitize user input",
-    "Add CSRF protection"
-  ],
-  "action_items": [
-    "Add input validation",
-    "Implement content security policy"
-  ]
+  "recommendations": [],
+  "action_items": []
 }
 ```
 
 **Text:**
 
 ```
-Task: SECURITY AUDIT
-Tier: deep
-Consensus: 85%
+Task: audit
+Tier: fast
+Consensus: 100%
 
 Findings:
-  [high] XSS vulnerability in search
-    User input not sanitized
-  [medium] CSRF token missing
-    Form submissions lack CSRF token
-
-Recommendations:
-  - Sanitize user input
-  - Add CSRF protection
-
-Action Items:
-  - Add input validation
-  - Implement content security policy
+  [high] SQL injection
 ```

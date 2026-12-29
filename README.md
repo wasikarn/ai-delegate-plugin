@@ -1,6 +1,6 @@
 # AI Delegate Plugin
 
-**Multi-agent AI delegation framework with smart CLI routing and domain expert debate system.**
+**Multi-agent AI delegation framework with domain expert debate.**
 
 [![Version](https://img.shields.io/badge/version-0.0.2-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -12,61 +12,37 @@
 
 **Problem:** Single AI agents miss issues that domain experts would catch. Running multiple full analyses is expensive.
 
-**Solution:** Multi-agent debate with domain experts running on budget models, coordinated by a supervisor.
+**Solution:** Domain experts run in parallel on Ollama cloud models, debate their findings, and an adjudicator writes the verdict.
 
 ```
 ┌─────────────────────────────────────────────────────┐
 │  Input: code.py                                     │
 │                                                      │
-│  Smart Router → selects cheapest capable model       │
+│  Task type → default model (constants.py)           │
 │       ↓                                              │
-│  Expert Runner (parallel, budget models)            │
+│  Expert Runner (parallel)                           │
 │       ├── OWASP Expert → findings                    │
 │       ├── Auth Expert → findings                     │
 │       └── Input Expert → findings                    │
 │       ↓                                              │
-│  Consensus Calculator (95% agree = FAST tier)       │
+│  Consensus Calculator (≥90% agree = FAST tier)      │
 │       ↓                                              │
-│  Adjudicator (Sonnet) → final verdict               │
+│  Adjudicator (same model) → final verdict           │
 └─────────────────────────────────────────────────────┘
 ```
 
-**Cost Savings:**
-
-- Experts run on GLM/Kimi via Ollama (~$1-5/M tokens) instead of Claude ($3-15/M)
-- Supervisor only runs final synthesis on premium model
-- 82-98% cost reduction vs single Claude analysis
+**Cost:** the default models run on an Ollama cloud subscription, not per-token billing. The CLI calls Claude only as the rate-limit fallback, or when you pass a Claude model.
 
 ---
 
 ## Features
 
-### 🎯 Smart Router
+### 🎯 Model Selection
 
-Automatically selects the best available AI CLI and model for each task:
+Each task type has a default model (`DEFAULT_MODELS` in `constants.py`); `--model` overrides it:
 
 - **Ollama** (glm-5:cloud, kimi-k2.5:cloud) - Anthropic SDK via localhost:11434 proxy
-- **Claude** (sonnet, opus) - Fallback, safety
-
-### 💰 Token Optimization (82-98% Savings)
-
-- **Progressive disclosure SKILL.md** - Slimmed from 127 to 67 lines
-- **.claudeignore** - 20-40% input token reduction
-- **Cache-friendly hooks** - 76-90% cache hit rate
-- **Complexity-based model selection** - 50-70% cost savings
-
-### 🤖 Budget Mode (98% Cost Reduction)
-
-- Use GLM/Kimi for ultra-low-cost analysis
-- Automatic fallback chain
-- Quality trade-off: ~40% lower benchmarks for ~5% of cost
-
-### 🔄 Supervisor+Worker Pattern
-
-- Supervisor (Sonnet/Opus) for planning and coordination
-- Workers (Haiku/GLM/Kimi) for execution
-- Parallel task delegation
-- 98% cost reduction for delegated tasks
+- **Claude** (sonnet) - `claude` CLI, used when Ollama stays rate limited
 
 ### 🎭 Multi-Agent Debate System
 
@@ -77,12 +53,12 @@ Automatically selects the best available AI CLI and model for each task:
 
 ### 🧩 Heterogeneous Models (per-expert model selection)
 
-Assign different models to different experts for accuracy/cost balance:
+Assign different models to different experts. All of them run on the same backend as the session client:
 
 ```python
 config = TaskConfig.from_task_type("audit", expert_models={
-    "owasp": "claude-sonnet-4-6",   # premium for critical checks
-    "auth": "kimi-k2.5:cloud",       # budget for auth checks
+    "owasp": "glm-5:cloud",
+    "auth": "kimi-k2.5:cloud",
 })
 ```
 
@@ -99,9 +75,9 @@ config = TaskConfig.from_task_type("audit", sparse_topology_k=2)
 
 - **UserPromptSubmit** - Keyword detection for analysis tasks
 - **PreToolUse** - Validate ai-delegate commands
-- **PostToolUse** - Auto-audit sensitive files
+- **PostToolUse** - Suggest an audit after a sensitive file changes
 - **SubagentStart/Stop** - Context injection + quality gates
-- **Stop** - Analysis summary generation
+- **Stop** - Log finding counts to stderr
 - **PostCompact** - Restore debate context
 
 ---
@@ -154,8 +130,8 @@ One-time installation (required for CLI commands):
 # Core package
 pip install -e /path/to/ai-delegate-plugin --break-system-packages
 
-# Optional: Anthropic SDK for Ollama proxy support (GLM, Kimi cloud models)
-pip install 'ai-delegate[sdk]'
+# Anthropic SDK, required for Ollama models (the default)
+pip install -e '/path/to/ai-delegate-plugin[sdk]' --break-system-packages
 
 # For development with test dependencies
 pip install -e '/path/to/ai-delegate-plugin[dev]'
@@ -187,20 +163,17 @@ Cloud models (`:cloud` suffix — `glm-5:cloud`, `kimi-k2.5:cloud`) are proxied 
 ### CLI Usage
 
 ```bash
-# Security audit (auto-selects best CLI)
-ai-delegate audit --file src/auth.py
+# Security audit (--tier fast returns the findings, see Known Limitations)
+ai-delegate audit --tier fast --file src/auth.py
 
 # Performance analysis
-ai-delegate analyze --file src/api.py
+ai-delegate analyze --tier fast --file src/api.py
 
 # Architecture review
-ai-delegate architecture --file src/architecture.md
-
-# Code review
-ai-delegate review --file src/main.py
+ai-delegate architecture --tier fast --file src/architecture.md
 
 # Override model
-ai-delegate audit --model kimi-k2.5:cloud --file src/auth.py
+ai-delegate audit --tier fast --model kimi-k2.5:cloud --file src/auth.py
 
 # Use deep tier explicitly
 ai-delegate audit --tier deep --file src/auth.py
@@ -212,83 +185,41 @@ ai-delegate --version
 ### Python API
 
 ```python
-from ai_delegate import (
-    SmartRouter,
-    BackendClient,
-    DebateOrchestrator,
-    TaskConfig,
-    detect_complexity,
-    get_model_for_complexity,
-    ComplexityLevel,
-)
+from ai_delegate import BackendClient, ComplexityAssessor, DebateOrchestrator, TaskConfig
 
-# Detect content complexity
-complexity = detect_complexity(code_content, "audit")
-# Returns: ComplexityLevel.LOW/MEDIUM/HIGH
+content = open("src/auth.py").read()
 
-# Get model for complexity (default mode)
-config = get_model_for_complexity(complexity)
-# Returns: {"model": "glm-5:cloud", "cli": CLIType.OLLAMA, ...}
+# Rule-based size and keyword score, no AI call
+score = ComplexityAssessor.assess(content, "auth.py")
+print(score.level, score.domains)  # "low" | "medium" | "high"
 
-# Get model for complexity (budget mode)
-config = get_model_for_complexity(complexity, budget_mode=True)
-# Returns: {"model": "glm-5:cloud", "cli": CLIType.OLLAMA, ...}
-
-# Auto-select CLI and model
-router = SmartRouter()
-cli_type, model = router.select_cli_for_task("audit")
-
-# Create orchestrator — BackendClient uses Anthropic SDK → Ollama proxy
-client = BackendClient(model=model)
+# BackendClient uses the Anthropic SDK against the local Ollama server
 config = TaskConfig.from_task_type("audit")
-orchestrator = DebateOrchestrator(client=client, task_config=config)
-verdict = orchestrator.analyze(content, tier="auto")
+client = BackendClient(model=config.default_model)
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
 
-# Heterogeneous models — per-expert model selection
-config = TaskConfig.from_task_type("audit", expert_models={
-    "owasp": "claude-sonnet-4-6",
-    "auth": "kimi-k2.5:cloud",
-})
-
-# Sparse topology — limit peer visibility in debate (2-3.3× token reduction)
-config = TaskConfig.from_task_type("audit", sparse_topology_k=2)
+print(verdict.tier_used, verdict.consensus_score)
+for finding in verdict.findings:
+    print(finding.severity, finding.issue)
 ```
 
-### Supervisor+Worker Pattern
+---
 
-```python
-from ai_delegate import create_supervisor, WorkerType
+## Known Limitations
 
-# Create budget supervisor
-supervisor = create_supervisor(budget_mode=True, max_workers=4)
-
-# Delegate single task
-result = supervisor.execute_task(
-    WorkerType.CODE,
-    analyze_code,
-    file_path="src/auth.py"
-)
-
-# Delegate parallel tasks
-results = supervisor.delegate_parallel([
-    {"task_type": WorkerType.CODE, "task": analyze_code, "args": ("file1.py",)},
-    {"task_type": WorkerType.REVIEW, "task": review_code, "args": ("file2.py",)},
-])
-```
+- `standard` and `deep` return `findings: []` and `consensus_score: 0.0` from the CLI; the adjudicated text is only in
+  `Verdict.raw_output` (Python API). `audit`, `architecture` and `migrate` use `deep` under `--tier auto`, so pass
+  `--tier fast` to get findings from the CLI.
+- `review` has no experts configured, so it reports nothing.
+- `--file` takes one file. A directory fails.
+- `--no-adaptive` is accepted but has no effect.
+- The CLI prints a `Using: ...` line before the JSON.
 
 ---
 
 ## Configuration
 
-### Environment Variables
-
-```bash
-# Model selection
-export AI_DELEGATE_CLI=ollama          # Force specific CLI
-export AI_DELEGATE_MODEL=glm-5:cloud   # Force specific model
-export AI_DELEGATE_NO_FALLBACK=1       # Disable fallback chain
-export AI_DELEGATE_BUDGET_MODE=1       # Enable budget mode globally
-```
+The package reads no environment variables. Pass the model with `--model` or `BackendClient(model=...)`.
 
 ### Token Optimization
 
@@ -336,9 +267,8 @@ poetry.lock
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      Smart Router                            │
-│  Detects: Ollama ✓ | Claude ✓                              │
-│  Selects: Ollama/glm-5:cloud for "audit"                   │
+│  CLI: task type → default model → BackendClient             │
+│  Example: "audit" → glm-5:cloud via Ollama                 │
 └─────────────────────────────────────────────────────────────┘
                             │
                             ▼
@@ -370,8 +300,8 @@ poetry.lock
 | `validate-ai-command.sh` | PreToolUse/Bash | Validate ai-delegate commands |
 | `expert-context.sh` | SubagentStart | Inject domain context |
 | `expert-gate.sh` | SubagentStop | Quality gate for expert outputs |
-| `auto-audit.sh` | PostToolUse/Write | Auto-audit sensitive files |
-| `analysis-summary.sh` | Stop | Generate analysis summary |
+| `auto-audit.sh` | PostToolUse/Write | Suggest an audit for sensitive files |
+| `analysis-summary.sh` | Stop | Log finding counts to stderr |
 | `restore-debate-context.sh` | PostCompact | Restore debate context |
 
 ---
@@ -402,31 +332,15 @@ poetry.lock
 
 ## Complexity Detection
 
-| Complexity | Lines | Model (Default) | Model (Budget) |
-|-----------|-------|-----------------|-----------------|
-| **LOW** | <100 | haiku | glm-5:cloud |
-| **MEDIUM** | 100-500 | glm-5:cloud | glm-5:cloud |
-| **HIGH** | >500 | sonnet | kimi-k2.5:cloud |
+`ComplexityAssessor` (CLI: `ai-delegate assess --file <path>`) scores content by rule:
 
-### Task-Specific Rules
+| Level | Rule |
+|-------|------|
+| **low** | <100 lines |
+| **medium** | 100-499 lines, or more than 5 security terms |
+| **high** | ≥500 lines |
 
-- **Architecture** → Always HIGH
-- **Audit (small)** → LOW (if <100 lines)
-- **Others** → Standard rules
-
----
-
-## Cost Comparison
-
-| Model | Input | Output | Use Case |
-|-------|-------|--------|----------|
-| **GLM-5** | ~$1/M | ~$5/M | Budget tasks |
-| **Kimi-K2.5** | ~$1/M | ~$5/M | Standard tasks |
-| **Claude Haiku** | $1/M | $5/M | Fast tasks |
-| **Claude Sonnet** | $3/M | $15/M | Premium coding |
-| **Claude Opus** | $5/M | $25/M | Architecture |
-
-**Budget mode savings:** ~95% for standard tasks, ~98% for complex reasoning.
+`ModelAssigner` uses the level to choose an execution path per agent. The CLI analysis tasks do not use it.
 
 ---
 
@@ -443,7 +357,7 @@ from ai_delegate.constants import (
     RetryConfig,          # Retry/timeout constants
     TimeoutConfig,        # Per-backend timeouts (SDK_CLOUD=180s, SUBPROCESS=60s)
     WorkerConstants,      # Worker configuration
-    CLIPriority,          # Fallback priority (1-5)
+    CLIPriority,          # Fallback priority (1-3)
     TaskTypes,            # Task type constants
     ExpertDomains,        # Expert domain constants
     DEFAULT_MODELS,       # Task-to-model mapping
@@ -479,8 +393,8 @@ ai-delegate-plugin/
 │   ├── config.py             # Task configurations
 │   ├── constants.py          # Centralized constants
 │   ├── models.py             # Data models
-│   ├── router.py             # Smart router
-│   ├── supervisor.py         # Supervisor+Worker pattern
+│   ├── complexity.py         # Rule-based complexity score
+│   ├── model_assigner.py     # Agent → execution path and model
 │   └── debate/
 │       └── orchestrator.py   # Debate orchestration
 ├── agents/                   # Domain expert agents
@@ -507,8 +421,7 @@ ai-delegate-plugin/
 │   └── test_orchestrator.py
 ├── docs/
 │   ├── architecture-flow.md
-│   ├── research-application.md
-│   └── budget-mode.md
+│   └── research-application.md
 ├── .claudeignore
 ├── CLAUDE.md                 # Claude Code instructions
 ├── CONTRIBUTING.md
@@ -523,8 +436,7 @@ ai-delegate-plugin/
 ## Documentation
 
 - [Architecture Flow](docs/architecture-flow.md) - How components interact
-- [Research Application](docs/research-application.md) - Token optimization research
-- [Budget Mode](docs/budget-mode.md) - Budget mode documentation
+- [Research Application](docs/research-application.md) - Token optimization research (April 2026 record)
 
 ---
 

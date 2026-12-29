@@ -77,7 +77,7 @@ This project uses:
 
 ## Pull Request Process
 
-1. Create a feature branch from `main`:
+1. Create a feature branch from `develop`:
 
    ```bash
    git checkout -b feature/your-feature-name
@@ -112,7 +112,7 @@ To add a new domain expert agent:
 To add a new CLI command:
 
 1. Add command logic to `ai_delegate/cli.py`
-2. Update router if needed in `ai_delegate/router.py`
+2. Add the task to `DEFAULT_MODELS` in `ai_delegate/constants.py` and its experts to `ai_delegate/config.py`
 3. Add tests for the new command
 4. Update documentation
 
@@ -122,8 +122,7 @@ To add a new CLI command:
 ai-delegate-plugin/
 ├── ai_delegate/          # Core Python package
 │   ├── cli.py            # CLI entry point
-│   ├── router.py         # Smart router
-│   ├── supervisor.py     # Supervisor+Worker pattern
+│   ├── client.py         # BackendClient (Ollama, Claude fallback)
 │   ├── constants.py      # Centralized constants
 │   └── debate/           # Debate orchestration
 ├── agents/               # Agent definitions

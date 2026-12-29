@@ -1,9 +1,9 @@
 ---
 name: ai-delegate
 description: |
-  Multi-agent debate system for comprehensive code analysis. Domain experts (security, performance, architecture, refactor, migrate, testing, database, code-quality) analyze in parallel, debate findings, and adjudicator synthesizes final verdict. Auto-selects best AI CLI (Ollama, Gemini, Codex, Claude). TRIGGER on code review, security audit, performance analysis, architecture review, refactoring, migration, testing analysis.
+  Multi-agent debate system for code analysis. Domain experts (security, performance, architecture, refactor, migrate) analyze in parallel, debate findings, and an adjudicator synthesizes the final verdict. Plugin agents also cover testing, database and code quality. Runs on Ollama cloud models, with Claude as fallback. TRIGGER on security audit, performance analysis, architecture review, refactoring, migration, testing analysis.
 license: MIT
-compatibility: Python 3.10+. Ollama, Gemini, Codex, Claude CLI.
+compatibility: Python 3.10+. Ollama server; Claude CLI for fallback.
 metadata:
   author: KoBig
   version: "0.3.0"
@@ -11,38 +11,39 @@ metadata:
 
 # AI Delegation Framework
 
-Multi-agent adaptive delegation with smart CLI routing and domain expert debate.
+Multi-agent delegation with domain expert debate.
 
 ## Quick Start
 
 ```bash
-# Security audit (auto-selects best CLI)
-ai-delegate audit --file src/auth.py
+# Security audit
+ai-delegate audit --tier fast --file src/auth.py
 
 # Performance analysis
-ai-delegate analyze --file src/api.py
+ai-delegate analyze --tier fast --file src/api.py
 
 # Architecture review
-ai-delegate architecture --file ./src/
+ai-delegate architecture --tier fast --file src/service.py
 
 # Refactoring analysis
-ai-delegate refactor --file src/legacy.py
+ai-delegate refactor --tier fast --file src/legacy.py
 
 # Migration analysis
-ai-delegate migrate --file ./src/ --from v1 --to v2
-
-# Testing analysis
-ai-delegate test --file tests/
-
-# Code quality review
-ai-delegate quality --file src/
-
-# Database analysis
-ai-delegate database --file migrations/
-
-# Multi-domain code review
-ai-delegate review src/main.py -d security,performance
+ai-delegate migrate --tier fast --file src/client.py
 ```
+
+Known limits:
+
+- `standard` and `deep` return `findings: []` and `consensus_score: 0.0` from the CLI; the adjudicated text is only in
+  `Verdict.raw_output` (Python API). `audit`, `architecture` and `migrate` use `deep` under `--tier auto`, so pass
+  `--tier fast` to get findings from the CLI.
+- `review` has no experts configured, so it reports nothing.
+- `--file` takes one file. A directory fails.
+- `--no-adaptive` is accepted but has no effect.
+- The CLI prints a `Using: ...` line before the JSON.
+
+For testing, code quality and database analysis, use the plugin agents (`testing-expert`, `code-quality-expert`,
+`database-expert`); the CLI has no task for them.
 
 ## Domain Experts
 
@@ -57,46 +58,31 @@ ai-delegate review src/main.py -d security,performance
 | **Code Quality** | Smells, Maintainability | Readability, standards, debt |
 | **Database** | Schema, Queries, Migrations | Schema design, query optimization |
 
-## Smart Router
+## Models
 
-| Available CLIs | Detection | Fallback |
-|---------------|-----------|----------|
-| Ollama | `which ollama` | Gemini |
-| Gemini | `which gemini` | Codex |
-| Codex | `which codex` | Claude |
-| Claude | `which claude` | Last resort |
+| Task | Model (via Ollama) |
+|------|--------------------|
+| audit, analyze | glm-5:cloud |
+| architecture, refactor, migrate, review | kimi-k2.5:cloud |
 
-| Task | CLI | Model |
-|------|-----|-------|
-| audit | Ollama | glm-5:cloud |
-| analyze | Ollama | glm-5:cloud |
-| architecture | Codex | o3-mini |
-| review | Ollama | kimi-k2.5:cloud |
-| refactor | Ollama | kimi-k2.5:cloud |
-| migrate | Codex | o3-mini |
+When Ollama stays rate limited after 3 tries, the prompt goes to the `claude` CLI with `sonnet`.
 
 ## Architecture
 
 ```
-SmartRouter → ModelAssigner → Execution Paths
-├── Path A: BackendClient (SDK → localhost:11434, no tools)
-├── Path B: AgentPool (ollama launch claude, Read/Grep/Glob, kimi-k2.5)
-├── Path C: Agent tool (Claude Code Agent, Sonnet, all tools)
-└── Path D: Agent Teams (debate-lead + kimi peers, AGREE/CHALLENGE/WITHDRAW)
-
-DebateOrchestrator
-├── ExpertRunner (parallel, all paths)
+ai-delegate <task> → BackendClient (SDK → localhost:11434) → DebateOrchestrator
+├── ExpertRunner (parallel)
 ├── ConsensusCalculator (80% agreement threshold)
-├── DisputedFindingsBundle → debate-lead agent (Path D)
-└── Adjudicator (Sonnet) → final verdict
+└── Adjudicator (same model) → final verdict
 ```
 
-| Path | When | Model |
+The Python package also has `ModelAssigner`, which gives each catalog agent an execution path:
+
+| Path | When | Default model |
 |------|------|-------|
-| A | No file access needed | kimi-k2.5:cloud |
-| B | File access, standard domain, low/medium complexity | kimi-k2.5:cloud |
-| C | File access + architecture/migration or high complexity | Sonnet |
-| D | Peer debate on disputed findings | kimi-k2.5:cloud peers |
+| SDK | Agent has no file tools | kimi-k2.5:cloud |
+| CLI (`AgentPool`) | File tools, standard domain, low/medium complexity | kimi-k2.5:cloud |
+| Agent (Claude Code Agent tool) | File tools + architecture/migration or high complexity | sonnet |
 
 ## Quality Tiers
 
@@ -115,54 +101,35 @@ DebateOrchestrator
 | `architecture` | Architecture | Patterns, SOLID, coupling |
 | `refactor` | Refactor | Complexity, smells, patterns |
 | `migrate` | Migrate | API changes, dependencies |
-| `test` | Testing | Coverage, quality, mocking |
-| `quality` | Code Quality | Maintainability, standards |
-| `database` | Database | Schema, queries, migrations |
-| `review` | Multi-domain | Comprehensive review |
+| `review` | Multi-domain | No experts configured yet |
 
 ## Python API
 
 ```python
-from ai_delegate import (
-    SmartRouter, DebateOrchestrator, TaskConfig,
-    # Complexity
-    ComplexityAssessor, ComplexityScore,
-    # Path B
-    AgentExecutorConfig, AgentExecutor, AgentPool,
-    # Routing
-    ModelAssigner, ExecutionPath, ExpertAssignment,
-    # Agent catalog
-    AgentCatalog, AgentMetadata,
-    # Path D
-    DisputedFindingsBundle, DebateResult,
-)
+from ai_delegate import BackendClient, ComplexityAssessor, DebateOrchestrator, TaskConfig
 
-# Route agents to execution paths
-agents = AgentCatalog().for_domains(["security"])
-complexity = ComplexityAssessor().assess_files(["src/auth.py"])
-assignments = ModelAssigner.assign_all(agents, complexity)
+content = open("src/auth.py").read()
 
-# Run Path B agents in parallel
-config = AgentExecutorConfig(repo_path=Path("."))
-pool = AgentPool(AgentExecutor(config))
-results = pool.run_parallel(
-    [a for a in assignments if a.path == ExecutionPath.CLI],
-    task="audit src/auth.py for security issues",
-)
+# Rule-based size and keyword score, no AI call
+score = ComplexityAssessor.assess(content, "auth.py")
+print(score.level, score.domains)  # "low" | "medium" | "high"
 
-# Standard debate orchestration
-orchestrator = DebateOrchestrator(model=model, task_config=TaskConfig.from_task_type("audit"))
-verdict = orchestrator.analyze(content, tier="auto")
+# BackendClient uses the Anthropic SDK against the local Ollama server
+config = TaskConfig.from_task_type("audit")
+client = BackendClient(model=config.default_model)
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
+
+print(verdict.tier_used, verdict.consensus_score)
+for finding in verdict.findings:
+    print(finding.severity, finding.issue)
 ```
 
 ## References
 
 - [Setup & CLI Details](references/setup.md)
 - [Domain Experts & Model Selection](references/domain-experts.md)
-- [Quality Tiers & Fallback](references/quality-tiers.md)
+- [Quality Tiers](references/quality-tiers.md)
 - [Python API](references/python-api.md)
-- [Smart Router Details](references/smart-router.md)
 - [Architecture Details](references/architecture.md)
 - [Model Guide](references/models.md)
-- [Token Efficiency](references/token-efficiency.md)
-- [Examples & Use Cases](references/examples.md)
+- [CLI Reference](references/cli-reference.md)

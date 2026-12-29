@@ -1,5 +1,5 @@
 #!/bin/bash
-# create-release.sh - Create GitHub release for ai-delegate-plugin
+# create-release.sh - Tag a release with its CHANGELOG notes and push the tag
 # Usage: ./scripts/create-release.sh <version>
 
 set -euo pipefail
@@ -27,45 +27,16 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
-# Create tag
+# Release notes come from the CHANGELOG section of this version
+NOTES=$(awk -v head="## [${VERSION}]" '/^## / { on = (index($0, head) == 1); next } on' CHANGELOG.md)
+if [ -z "${NOTES//[[:space:]]/}" ]; then
+    echo "ERROR: CHANGELOG.md has no notes under '## [${VERSION}]'. Add them first."
+    exit 1
+fi
+
+# Create tag (cleanup=whitespace keeps the "###" headings)
 echo "Creating tag ${TAG}..."
-git tag -a "${TAG}" -m "Release ${TAG}
-
-First release of ai-delegate-plugin!
-
-## Features
-
-### Core Framework
-- Smart Router: Multi-CLI support (Ollama, Gemini, Codex, Claude, DeepSeek, GLM)
-- Debate Orchestrator: Multi-agent parallel analysis
-- Domain Experts: Security, Performance, Architecture, Refactor, Migrate
-
-### Token Optimization (82-98% startup savings)
-- Progressive disclosure SKILL.md (127→67 lines)
-- Reference files: setup.md, domain-experts.md, quality-tiers.md, python-api.md
-- .claudeignore for input reduction
-
-### Complexity-Based Model Selection (50-70% cost savings)
-- Automatic complexity detection (LOW/MEDIUM/HIGH)
-- Budget mode for ultra-low-cost analysis (98% savings)
-
-### Supervisor+Worker Pattern
-- Distributed task execution
-- Worker types: CODE, SEARCH, REVIEW, DOCS, TEST
-- Parallel task delegation
-
-### Hooks System
-- SessionStart: Auto-install
-- UserPromptSubmit: Keyword detection
-- PreToolUse: Command validation
-- PostToolUse: Auto-audit
-- SubagentStart/Stop: Context injection + quality gates
-
-## Documentation
-- Architecture flow diagram
-- Research application summary
-- Budget mode guide
-"
+git tag -a "${TAG}" --cleanup=whitespace -m "Release ${TAG}" -m "${NOTES}"
 
 # Push tag
 echo "Pushing tag to origin..."
@@ -78,5 +49,5 @@ echo "Next steps:"
 echo "1. Go to: https://github.com/wasikarn/ai-delegate-plugin/releases/new"
 echo "2. Select tag: ${TAG}"
 echo "3. Title: ai-delegate-plugin ${TAG}"
-echo "4. Copy release notes from above"
+echo "4. Copy release notes from CHANGELOG.md (or: git tag -l --format='%(contents:body)' ${TAG})"
 echo "5. Click 'Create release'"

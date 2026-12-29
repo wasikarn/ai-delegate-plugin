@@ -76,22 +76,6 @@ Multi-agent parallel analysis with debate and adjudication.
 | Queries | Execution plans, N+1, index usage | Query optimization |
 | Migrations | Safe migrations, rollback strategies | Migration safety |
 
-## Model Selection by Complexity
-
-| Complexity | Model | Use Case |
-|-----------|-------|----------|
-| LOW | haiku | Single vulnerability check, <100 lines |
-| MEDIUM | glm-5:cloud | Standard analysis, <500 lines |
-| HIGH | sonnet | Complex reasoning, architecture |
-
-## Budget Mode Models
-
-| Complexity | Default Model | Budget Model |
-|------------|---------------|--------------|
-| LOW | haiku | glm-5:cloud |
-| MEDIUM | glm-5:cloud | glm-5:cloud |
-| HIGH | sonnet | kimi-k2.5:cloud |
-
 ## Expert Output Format
 
 Experts return JSON with critical info at top (avoid "lost in middle"):
