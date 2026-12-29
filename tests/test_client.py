@@ -601,15 +601,11 @@ class TestRunOllamaSDK:
     @patch("ai_delegate.client.shutil.which", return_value="/usr/bin/ollama")
     def test_ollama_missing_anthropic_raises_runtime_error(self, _):
         """Missing anthropic package raises RuntimeError with install instructions."""
-        import sys
-        original = sys.modules.pop("anthropic", None)
-        try:
+        # None makes `import anthropic` raise ImportError even when the package is installed.
+        with patch.dict("sys.modules", {"anthropic": None}):
             client = BackendClient(model="glm-5:cloud")
             with pytest.raises(RuntimeError, match="anthropic SDK not installed"):
                 client.run("prompt")
-        finally:
-            if original is not None:
-                sys.modules["anthropic"] = original
 
 
 class TestErrorClassification:

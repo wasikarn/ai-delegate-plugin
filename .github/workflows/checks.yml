@@ -1,0 +1,19 @@
+name: checks
+on:
+  push:
+    branches: [develop]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Bugs only (undefined or redefined names, syntax), not the style rules in pyproject.toml, which the code does not pass yet.
+      - run: uv run --locked --extra dev ruff check --select E9,F --ignore F401,F841 .
+      - run: uv run --locked --extra dev pytest -q
