@@ -11,7 +11,7 @@
       "name": "ai-delegate",
       "source": "./",
       "description": "Multi-agent AI delegation framework with domain expert debate. Runs experts on Ollama cloud models by default, with Claude as fallback.",
-      "version": "0.0.1",
+      "version": "0.3.1",
       "author": {
         "name": "KoBig"
       },

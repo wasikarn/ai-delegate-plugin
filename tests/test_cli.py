@@ -8,6 +8,7 @@ import pytest
 from unittest.mock import Mock, MagicMock, patch
 from io import StringIO
 
+from ai_delegate import __version__
 from ai_delegate.cli import main, run_analysis, create_task_config
 from ai_delegate.models import Tier
 
@@ -367,7 +368,7 @@ class TestCLIVersion:
 
         assert exc_info.value.code == 0
         captured = capsys.readouterr()
-        assert "0.3.0" in captured.out
+        assert __version__ in captured.out
 
     def test_version_short_flag(self, capsys):
         """-V prints version and exits 0."""
@@ -377,7 +378,7 @@ class TestCLIVersion:
 
         assert exc_info.value.code == 0
         captured = capsys.readouterr()
-        assert "0.3.0" in captured.out
+        assert __version__ in captured.out
 
 
 class TestMainModule:

@@ -2,7 +2,7 @@
 
 **Multi-agent AI delegation framework with domain expert debate.**
 
-[![Version](https://img.shields.io/badge/version-0.0.2-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![checks](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml)
 

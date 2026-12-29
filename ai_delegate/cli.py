@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from . import __version__
 from .client import BackendClient
 from .debate.orchestrator import DebateOrchestrator
 from .memory import AnalysisMemory
@@ -440,7 +441,7 @@ Examples:
     parser.add_argument(
         "--version", "-V",
         action="version",
-        version="%(prog)s 0.3.0",
+        version=f"%(prog)s {__version__}",
     )
     parser.add_argument(
         "task_type",

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
 ### Fixed
 
 - **Empty results** — `standard`, `deep` and party mode returned `findings: []`; `fast` dropped every finding the experts did not word the same way. All tiers now return the findings and the real consensus score
