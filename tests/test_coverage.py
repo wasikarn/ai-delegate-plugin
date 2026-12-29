@@ -44,21 +44,6 @@ class TestClientInit:
 
         assert "localhost:11434" in caplog.text
 
-    def test_init_without_claude_fallback_logs_warning(self, caplog):
-        """Initialization logs warning when Claude CLI is not available."""
-        with patch("ai_delegate.client.shutil.which") as mock_which:
-            mock_which.side_effect = lambda cmd: {
-                "ollama": "/usr/local/bin/ollama",
-                "claude": None,
-            }.get(cmd)
-
-            BackendClient(model="test-model")
-
-            # Check log warning
-            import logging
-            caplog.set_level(logging.WARNING)
-            # Warning is logged during init
-
 
 class TestClientRunJsonErrors:
     """Tests for run_json error handling."""

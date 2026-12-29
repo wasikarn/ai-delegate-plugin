@@ -196,8 +196,7 @@ class TestConsensusCalculator:
 
         # Check unique findings are tracked
         # Info leak unique to owasp, Weak password unique to auth
-        unique_count = sum(len(v) for v in consensus.unique_findings.values())
-        assert unique_count >= 0  # May have unique findings
+        assert {expert: len(found) for expert, found in consensus.unique_findings.items()} == {"owasp": 1, "auth": 1}
 
     def test_finding_key_normalization(self):
         """Finding keys are normalized using md5 hash — different issues are different keys."""

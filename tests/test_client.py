@@ -305,7 +305,7 @@ class TestBackendClientInit:
 
         BackendClient(model="test-model")
 
-        assert "Claude CLI not found" in caplog.text or True
+        assert "Claude CLI not found" in caplog.text
 
     @patch("ai_delegate.client.shutil.which")
     def test_init_with_dependency_injection(self, mock_which: Mock):
