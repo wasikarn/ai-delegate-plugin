@@ -4,7 +4,7 @@
 
 [![Version](https://img.shields.io/badge/version-0.0.2-blue.svg)](https://github.com/wasikarn/ai-delegate-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-512%20tests-97%25%20coverage-brightgreen.svg)]()
+[![checks](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/wasikarn/ai-delegate-plugin/actions/workflows/checks.yml)
 
 ---
 
@@ -466,7 +466,6 @@ max_workers = WorkerConstants.DEFAULT_MAX_WORKERS  # 4
 python -m pytest tests/ -v --cov=ai_delegate
 ```
 
-- **512 tests**, 97% coverage
 - `test_complexity.py` - Complexity detection tests
 - `test_supervisor.py` - Supervisor+Worker pattern tests
 - `test_router.py` - Smart router and model selection tests

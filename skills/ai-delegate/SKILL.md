@@ -7,7 +7,6 @@ compatibility: Python 3.10+. Ollama, Gemini, Codex, Claude CLI.
 metadata:
   author: KoBig
   version: "0.3.0"
-  tests: 628 tests, 97% coverage
 ---
 
 # AI Delegation Framework

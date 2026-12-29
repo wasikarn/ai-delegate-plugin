@@ -121,8 +121,6 @@ config = TaskConfig.from_task_type("audit", sparse_topology_k=2)
 python -m pytest tests/ -v --cov=ai_delegate
 ```
 
-512 tests, 97% coverage.
-
 ## No Hardcoding Rule
 
 All configuration values must reference `constants.py`:
