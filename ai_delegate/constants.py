@@ -5,7 +5,6 @@ All hardcoded values are centralized here for easy configuration.
 """
 
 from typing import Dict, List, TypedDict
-from enum import Enum
 
 
 # =============================================================================

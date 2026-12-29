@@ -1,7 +1,6 @@
 """Tests for ai_delegate/consensus.py — extracted ConsensusCalculator."""
-import pytest
 from ai_delegate.consensus import ConsensusCalculator, normalize_finding
-from ai_delegate.models import ExpertResult, Finding, ConsensusResult
+from ai_delegate.models import ExpertResult, Finding
 
 
 class TestConsensusCalculatorEmpty:

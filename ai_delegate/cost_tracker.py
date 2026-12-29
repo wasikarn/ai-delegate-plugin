@@ -1,7 +1,7 @@
 """Token usage and cost tracking for analysis runs."""
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 
 # Cost per 1M tokens (USD)

@@ -1,7 +1,7 @@
 """Tests for PartyDebate (multi-turn adversarial debate)."""
 from unittest.mock import MagicMock
 from ai_delegate.party_mode import PartyDebate
-from ai_delegate.models import ExpertResult, Finding, TaskConfig, Verdict
+from ai_delegate.models import TaskConfig, Verdict
 
 
 def make_config():
@@ -31,7 +31,7 @@ class TestPartyDebate:
         ]
 
         party = PartyDebate(client=client, task_config=make_config())
-        verdict = party.run(content="some vulnerable code")
+        party.run(content="some vulnerable code")
 
         # Should have been called 5 times (2 experts × 2 rounds + 1 adjudication)
         assert client.run_json.call_count == 5

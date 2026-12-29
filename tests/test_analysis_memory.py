@@ -1,8 +1,7 @@
 """Tests for AnalysisMemory cross-session regression detection."""
 import tempfile
 from pathlib import Path
-import pytest
-from ai_delegate.analysis_memory import AnalysisMemory, RegressionResult
+from ai_delegate.analysis_memory import AnalysisMemory
 
 
 def make_findings(issues):

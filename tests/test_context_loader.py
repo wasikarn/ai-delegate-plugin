@@ -1,5 +1,4 @@
 """Tests for ContextLoader (Project Constitution injection)."""
-from pathlib import Path
 from ai_delegate.context_loader import ContextLoader
 
 

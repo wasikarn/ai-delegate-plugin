@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from abc import ABC, abstractmethod
 
 from .constants import Models, RetryConfig, TimeoutConfig, TokenLimits
-from .validation import validate_prompt, validate_model_name, ValidationResult
+from .validation import validate_prompt, validate_model_name
 
 logger = logging.getLogger(__name__)
 

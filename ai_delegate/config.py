@@ -4,13 +4,12 @@ Configuration for AI Delegation Framework.
 Contains task configurations, expert definitions, and default settings.
 """
 
-from typing import Dict, List
+from typing import Dict
 
 from .constants import (
-    Models,
     TaskTypes,
     ExpertDomains,
-    DEFAULT_MODELS,
+    DEFAULT_MODELS,  # noqa: F401 (re-export: __init__.py, cli.py and models.py import it from here)
     QualityThresholds,
 )
 

@@ -1,7 +1,5 @@
 """Tests for AnalysisMemory cross-session regression detection (plan spec)."""
 import pytest
-import tempfile
-from pathlib import Path
 from ai_delegate.memory import AnalysisMemory, MemoryRecord
 
 

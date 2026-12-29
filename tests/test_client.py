@@ -6,7 +6,6 @@ Tests rate limiting, retry logic, output processing, and fallback behavior.
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from typing import Any
 
 from ai_delegate.client import (
     BackendClient,

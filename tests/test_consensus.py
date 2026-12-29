@@ -4,7 +4,6 @@ Tests for ConsensusCalculator.
 Tests consensus calculation logic with various expert finding scenarios.
 """
 
-import pytest
 from ai_delegate.models import Finding, ExpertResult
 from ai_delegate.debate.orchestrator import ConsensusCalculator
 

@@ -10,7 +10,7 @@ import sys
 import logging
 
 from ai_delegate.client import BackendClient
-from ai_delegate.debate.orchestrator import Adjudicator, DebatePhase, ConsensusCalculator, build_findings
+from ai_delegate.debate.orchestrator import DebatePhase, ConsensusCalculator, build_findings
 from ai_delegate.models import TaskConfig, ExpertResult
 
 

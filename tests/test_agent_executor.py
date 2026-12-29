@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ai_delegate.agent_executor import AgentExecutor, AgentExecutorConfig, AgentPool
+from ai_delegate.agent_executor import AgentExecutor, AgentExecutorConfig
 from ai_delegate.catalog import AgentMetadata
 from ai_delegate.model_assigner import ExpertAssignment, ExecutionPath
 from ai_delegate.models import ExpertResult

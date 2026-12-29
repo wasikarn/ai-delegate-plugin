@@ -9,7 +9,6 @@ Covers:
 - Expert configurations
 """
 
-import pytest
 from ai_delegate.config import (
     TASK_DISPLAY_NAMES,
     TASK_EXPERT_DESCRIPTIONS,

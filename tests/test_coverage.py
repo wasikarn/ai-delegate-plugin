@@ -6,11 +6,10 @@ Tests for remaining coverage gaps.
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-import asyncio
 
 from ai_delegate.client import BackendClient, RateLimitError
 from ai_delegate.debate.orchestrator import ExpertRunner, DebateOrchestrator, ConsensusCalculator
-from ai_delegate.models import TaskConfig, ExpertResult, Finding, Verdict, Tier
+from ai_delegate.models import TaskConfig, ExpertResult, Finding, Tier
 
 
 class TestMainModuleExecution:
@@ -107,7 +106,7 @@ class TestClientRunEdgeCases:
         client._claude_available = True
 
         with patch.object(client, "_run_ollama") as mock_ollama:
-            with patch.object(client, "_run_fallback", return_value="Claude response") as mock_fallback:
+            with patch.object(client, "_run_fallback", return_value="Claude response"):
                 # Fail all retries, then fallback
                 mock_ollama.side_effect = RateLimitError("429", permanent=False)
 
@@ -148,7 +147,6 @@ class TestExpertRunnerEdgeCases:
         """run_parallel returns results in same order as prompts."""
         runner = ExpertRunner(mock_client, task_config)
 
-        import concurrent.futures
 
         # The order depends on thread scheduling, but results should be ordered by expert
         results = runner.run_parallel("test code")

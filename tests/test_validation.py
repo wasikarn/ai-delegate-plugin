@@ -10,7 +10,6 @@ Covers:
 - Comprehensive validation
 """
 
-import pytest
 from pathlib import Path
 from ai_delegate.validation import (
     validate_prompt,

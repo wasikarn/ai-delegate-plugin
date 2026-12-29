@@ -5,7 +5,6 @@ from pathlib import Path
 
 from ai_delegate.catalog import (
     AgentCatalog,
-    AgentMetadata,
     DOMAIN_KEYWORDS,
     _detect_domains,
     _extract_plugin_name,

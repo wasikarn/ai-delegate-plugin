@@ -1,7 +1,6 @@
 """Tests for BatchAnalyzer parallel file analysis."""
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock
 from ai_delegate.batch import BatchAnalyzer, BatchReport, BatchResult
 
 

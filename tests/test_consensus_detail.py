@@ -1,6 +1,5 @@
 """Tests for ConsensusResult disagreement detail (P3-T3 plan spec)."""
-import pytest
-from ai_delegate.models import Finding, ExpertResult, ConsensusResult
+from ai_delegate.models import Finding, ExpertResult
 from ai_delegate.debate.orchestrator import ConsensusCalculator
 
 
