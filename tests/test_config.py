@@ -71,8 +71,7 @@ class TestTaskAdjudicatorRoles:
 
         for task_type, role in TASK_ADJUDICATOR_ROLES.items():
             for section in key_sections:
-                # At least one section should be present
-                pass  # Roles vary in structure, so just check they exist
+                assert section in role, f"{task_type} role lacks {section}"
 
 
 class TestTaskOutputFormats:
