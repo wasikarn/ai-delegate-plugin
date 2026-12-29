@@ -53,7 +53,7 @@ Each task type has a default model (`DEFAULT_MODELS` in `constants.py`); `--mode
 
 ### 🧩 Heterogeneous Models (per-expert model selection)
 
-Assign different models to different experts. All of them run on the same backend as the session client:
+Assign different models to different experts. Each runs on the backend of its model (Ollama or Claude):
 
 ```python
 config = TaskConfig.from_task_type("audit", expert_models={
@@ -163,20 +163,20 @@ Cloud models (`:cloud` suffix — `glm-5:cloud`, `kimi-k2.5:cloud`) are proxied 
 ### CLI Usage
 
 ```bash
-# Security audit (--tier fast returns the findings, see Known Limitations)
-ai-delegate audit --tier fast --file src/auth.py
+# Security audit
+ai-delegate audit --file src/auth.py
 
 # Performance analysis
-ai-delegate analyze --tier fast --file src/api.py
+ai-delegate analyze --file src/api.py
 
 # Architecture review
-ai-delegate architecture --tier fast --file src/architecture.md
+ai-delegate architecture --file src/architecture.md
 
 # Override model
-ai-delegate audit --tier fast --model kimi-k2.5:cloud --file src/auth.py
+ai-delegate audit --model kimi-k2.5:cloud --file src/auth.py
 
-# Use deep tier explicitly
-ai-delegate audit --tier deep --file src/auth.py
+# Fast tier: expert findings without debate
+ai-delegate audit --tier fast --file src/auth.py
 
 # Version info
 ai-delegate --version
@@ -196,7 +196,7 @@ print(score.level, score.domains)  # "low" | "medium" | "high"
 # BackendClient uses the Anthropic SDK against the local Ollama server
 config = TaskConfig.from_task_type("audit")
 client = BackendClient(model=config.default_model)
-verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="auto")
 
 print(verdict.tier_used, verdict.consensus_score)
 for finding in verdict.findings:
@@ -207,13 +207,9 @@ for finding in verdict.findings:
 
 ## Known Limitations
 
-- `standard` and `deep` return `findings: []` and `consensus_score: 0.0` from the CLI; the adjudicated text is only in
-  `Verdict.raw_output` (Python API). `audit`, `architecture` and `migrate` use `deep` under `--tier auto`, so pass
-  `--tier fast` to get findings from the CLI.
-- `review` has no experts configured, so it reports nothing.
-- `--file` takes one file. A directory fails.
-- `--no-adaptive` is accepted but has no effect.
-- The CLI prints a `Using: ...` line before the JSON.
+- `--file` takes one file per run, not a directory.
+- `consensus_score` counts findings as agreed only when experts use the same severity and wording, so it is often low.
+- `--no-adaptive` has no effect.
 
 ---
 

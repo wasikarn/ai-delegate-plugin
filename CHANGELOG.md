@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Empty results** — `standard`, `deep` and party mode returned `findings: []`; `fast` dropped every finding the experts did not word the same way. All tiers now return the findings and the real consensus score
+- **All experts failing** is now an error instead of a clean result
+- **`review`** had no experts; it now runs correctness, OWASP, complexity and SOLID
+- **Claude models** — `--model opus` ran `sonnet`, and a Claude `expert_models` override was sent to Ollama
+- **CLI output** — stdout holds only the result; `--file` with a directory gives a clear error; `--show-cost` counts each expert once
+- **Hooks** — no longer suggest or accept the `test`, `quality` and `database` tasks, which do not exist; real subcommands are accepted
+
 ### Removed
 
 #### Strategic Consolidation

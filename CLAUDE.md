@@ -72,7 +72,7 @@ from ai_delegate.constants import (
 
 ### Heterogeneous Models (`TaskConfig.expert_models`)
 
-Per-expert model override. The override keeps the session client's `cli_type`, so give an Ollama session only Ollama models:
+Per-expert model override. Each override runs on the backend of its model (`_cli_for_model`):
 
 ```python
 config = TaskConfig.from_task_type("audit", expert_models={

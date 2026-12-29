@@ -60,8 +60,8 @@ class Finding:
     def from_dict(cls, data: Dict[str, Any]) -> "Finding":
         """Create from dictionary."""
         return cls(
-            severity=data.get("severity", "medium"),
-            issue=data.get("issue", ""),
+            severity=data.get("severity") or "medium",
+            issue=data.get("issue") or data.get("title") or data.get("description") or "",
             location=data.get("location"),
             recommendation=data.get("recommendation"),
             cwe=data.get("cwe"),
@@ -135,6 +135,12 @@ class ConsensusResult:
     def percentage(self) -> float:
         """Get consensus as percentage."""
         return self.score * 100
+
+    @property
+    def all_findings(self) -> List[Finding]:
+        """Every distinct finding, most agreed first."""
+        unique = [f for findings in self.unique_findings.values() for f in findings]
+        return self.consensus_findings + self.disputed_findings + unique
 
     @property
     def tier(self) -> str:

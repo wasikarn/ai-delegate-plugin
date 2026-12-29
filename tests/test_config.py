@@ -183,6 +183,7 @@ class TestConfigConsistency:
             ExpertDomains.ARCHITECTURE,
             ExpertDomains.REFACTOR,
             ExpertDomains.MIGRATE,
+            TaskTypes.REVIEW,
         }
 
         assert config_domains == constants_domains, "Expert domains mismatch between config and constants"

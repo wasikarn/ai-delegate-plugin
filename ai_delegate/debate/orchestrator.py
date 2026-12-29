@@ -10,7 +10,7 @@ import time
 import logging
 import atexit
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional, ClassVar
+from typing import Any, Dict, List, Optional, ClassVar
 
 from ..client import BackendClient
 from ..models import (
@@ -25,9 +25,47 @@ from ..config import (
     CONSENSUS_THRESHOLD_FAST,
     CONSENSUS_THRESHOLD_STANDARD,
 )
-from ..constants import WorkerConstants, QualityThresholds
+from ..constants import WorkerConstants, QualityThresholds, _cli_for_model
 
 logger = logging.getLogger(__name__)
+
+FINDINGS_FORMAT = """- findings: array of objects with severity (critical, high, medium, low), issue, recommendation, location"""
+
+VERDICT_FORMAT = f"""{FINDINGS_FORMAT}
+- recommendations: array of strings
+- action_items: array of strings"""
+
+
+def parse_verdict_fields(output: Any, expert_results: List[ExpertResult]) -> Dict[str, Any]:
+    """
+    Read Verdict list fields from adjudicator JSON.
+
+    Falls back to the experts' own findings when the adjudicator returns none,
+    so a malformed answer never looks like clean code.
+    """
+    data = output if isinstance(output, dict) else {}
+
+    def items(key: str) -> list:
+        value = data.get(key)
+        return value if isinstance(value, list) else []
+
+    def texts(key: str) -> List[str]:
+        return [i if isinstance(i, str) else json.dumps(i) for i in items(key)]
+
+    findings = [Finding.from_dict(f) for f in items("findings") if isinstance(f, dict)]
+    findings = [f for f in findings if f.issue]
+    return {
+        "findings": findings or ConsensusCalculator.calculate(expert_results).all_findings,
+        "recommendations": texts("recommendations"),
+        "action_items": texts("action_items"),
+    }
+
+
+def require_expert_success(results: List[ExpertResult]) -> None:
+    """Raise when no expert answered: an empty verdict would read as clean code."""
+    if not any(not r.error for r in results):
+        errors = "; ".join(f"{r.expert_name}: {r.error}" for r in results)
+        raise RuntimeError(f"No expert completed the analysis ({errors or 'none ran'})")
 
 
 def build_findings(
@@ -73,7 +111,7 @@ def _resolve_client(
         model=model,
         fallback_model=getattr(base_client, "fallback_model", "sonnet"),
         verbose=getattr(base_client, "verbose", False),
-        cli_type=getattr(base_client, "cli_type", "ollama"),
+        cli_type=_cli_for_model(model),
     )
 
 
@@ -262,9 +300,7 @@ Content to analyze:
 ```
 
 Output your findings as structured JSON with:
-- findings: array of issues found
-- severity: severity rating
-- recommendation: specific remediation step"""
+{FINDINGS_FORMAT}"""
 
         start_time = time.time()
 
@@ -350,6 +386,7 @@ Expert Debates:
 {all_findings}
 
 Output your ADJUDICATION as structured JSON with:
+{VERDICT_FORMAT}
 {self.task_config.output_format}"""
 
         output = self.client.run_json(prompt)
@@ -359,6 +396,7 @@ Output your ADJUDICATION as structured JSON with:
             consensus_score=0.0,  # Will be set by caller
             tier_used=Tier.STANDARD.value,
             raw_output=json.dumps(output),
+            **parse_verdict_fields(output, debate_results),
         )
 
     def run_judge_evaluation(
@@ -387,6 +425,7 @@ Expert Debates:
 Focus on real-world impact and provide actionable recommendations.
 
 Output your ADJUDICATION as structured JSON with:
+{VERDICT_FORMAT}
 {self.task_config.output_format}"""
 
         output2 = self.client.run_json(prompt2)
@@ -426,6 +465,7 @@ Output your evaluation as JSON:
             consensus_score=0.0,
             tier_used=Tier.DEEP.value,
             raw_output=json.dumps(output2),
+            **parse_verdict_fields(output2, debate_results),
         )
 
         final_verdict.judge_confidence = confidence
@@ -615,6 +655,7 @@ class DebateOrchestrator:
         try:
             # Phase 1: Run experts in parallel
             expert_results = self.expert_runner.run_parallel(content)
+            require_expert_success(expert_results)
 
             # Phase 1.5: Apply elicitation lens if requested (deepens findings before consensus)
             if elicit:
@@ -624,31 +665,19 @@ class DebateOrchestrator:
                 for method in methods:
                     expert_results = engine.apply(method, expert_results, content)
 
-            # Phase 2: Calculate consensus — skip if always_deep (result unused),
-            # or if tier is explicit non-AUTO (except FAST needs consensus for verdict)
-            is_auto = tier == Tier.AUTO.value
-            needs_consensus = (is_auto and not self.task_config.always_deep) or tier == Tier.FAST.value
-
-            if needs_consensus:
-                consensus = ConsensusCalculator.calculate(expert_results)
-                if is_auto and ForcedFindingValidator.should_force_deep(expert_results):
-                    logger.warning("All experts returned 0 findings — forcing DEEP tier for deeper analysis")
-                    selected_tier = Tier.DEEP.value
-                else:
-                    selected_tier = self._select_tier(tier, consensus)
+            # Phase 2: Calculate consensus and pick the tier
+            consensus = ConsensusCalculator.calculate(expert_results)
+            if tier == Tier.AUTO.value and ForcedFindingValidator.should_force_deep(expert_results):
+                logger.warning("All experts returned 0 findings — forcing DEEP tier for deeper analysis")
+                selected_tier = Tier.DEEP.value
             else:
-                consensus = None
-                selected_tier = Tier.DEEP.value if is_auto else tier
+                selected_tier = self._select_tier(tier, consensus)
 
             if self.verbose:
-                if consensus:
-                    logger.info(f"Consensus: {consensus.percentage:.0f}% → Tier: {selected_tier}")
-                else:
-                    logger.info(f"Tier: {selected_tier} (consensus skipped)")
+                logger.info(f"Consensus: {consensus.percentage:.0f}% → Tier: {selected_tier}")
 
-            # FAST tier: Return consensus directly (consensus guaranteed non-None here)
+            # FAST tier: Return expert findings directly
             if selected_tier == Tier.FAST.value:
-                assert consensus is not None  # needs_consensus=True when FAST tier is selected
                 return self._create_verdict_from_consensus(
                     consensus, selected_tier
                 )
@@ -666,6 +695,7 @@ class DebateOrchestrator:
             if selected_tier == Tier.DEEP.value:
                 verdict = self.adjudicator.run_judge_evaluation(verdict, debate_results)
 
+            verdict.consensus_score = consensus.score
             return verdict
 
         except Exception as e:
@@ -707,5 +737,5 @@ class DebateOrchestrator:
             task_type=self.task_config.task_type,
             consensus_score=consensus.score,
             tier_used=tier,
-            findings=consensus.consensus_findings,
+            findings=consensus.all_findings,
         )

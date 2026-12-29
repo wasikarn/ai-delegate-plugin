@@ -334,8 +334,8 @@ class TestCLIMain:
                     main()
 
         captured = capsys.readouterr()
-        assert "Task:" in captured.out
-        assert "SECURITY AUDIT" in captured.out
+        assert "Task:" in captured.err
+        assert "SECURITY AUDIT" in captured.err
 
     @patch("ai_delegate.cli.create_task_config")
     @patch("ai_delegate.cli.run_analysis")

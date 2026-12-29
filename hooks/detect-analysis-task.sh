@@ -39,11 +39,11 @@ elif echo "$PROMPT" | grep -iqE "$REFACTOR_KEYWORDS"; then
 elif echo "$PROMPT" | grep -iqE "$MIGRATE_KEYWORDS"; then
     CONTEXT="Detected migration-related request. Consider using: ai-delegate migrate --file <path>"
 elif echo "$PROMPT" | grep -iqE "$TESTING_KEYWORDS"; then
-    CONTEXT="Detected testing-related request. Consider using: ai-delegate test --file <path>"
+    CONTEXT="Detected testing-related request. Consider using the testing-expert agent"
 elif echo "$PROMPT" | grep -iqE "$CODE_QUALITY_KEYWORDS"; then
-    CONTEXT="Detected code quality-related request. Consider using: ai-delegate quality --file <path>"
+    CONTEXT="Detected code quality-related request. Consider using the code-quality-expert agent"
 elif echo "$PROMPT" | grep -iqE "$DATABASE_KEYWORDS"; then
-    CONTEXT="Detected database-related request. Consider using: ai-delegate database --file <path>"
+    CONTEXT="Detected database-related request. Consider using the database-expert agent"
 fi
 
 # Output context if detected

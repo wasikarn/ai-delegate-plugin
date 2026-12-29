@@ -229,7 +229,7 @@ class TestDebateOrchestratorErrorPaths:
         with patch.object(ConsensusCalculator, "calculate") as mock_consensus:
             mock_consensus.return_value = MagicMock(
                 score=0.95,
-                consensus_findings=[Finding(severity="high", issue="XSS")],
+                all_findings=[Finding(severity="high", issue="XSS")],
             )
 
             result = orchestrator.analyze("code", tier=Tier.FAST.value)

@@ -24,8 +24,8 @@
 
 ```bash
 # Use specific model
-ai-delegate audit --tier fast --model glm-5:cloud --file src/auth.py
-ai-delegate refactor --tier fast --model kimi-k2.5:cloud --file src/legacy.py
+ai-delegate audit --model glm-5:cloud --file src/auth.py
+ai-delegate refactor --model kimi-k2.5:cloud --file src/legacy.py
 
 # Fallback behavior
 # When rate limited: automatically switches to sonnet

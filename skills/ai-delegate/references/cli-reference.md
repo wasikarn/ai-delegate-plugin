@@ -9,7 +9,7 @@
 | `architecture` | Architecture review | kimi-k2.5:cloud |
 | `refactor` | Refactoring analysis | kimi-k2.5:cloud |
 | `migrate` | Migration analysis | kimi-k2.5:cloud |
-| `review` | Code review (no experts configured yet) | kimi-k2.5:cloud |
+| `review` | Code review (correctness, OWASP, complexity, SOLID) | kimi-k2.5:cloud |
 
 ## Options
 
@@ -36,13 +36,13 @@ Known limits: see [SKILL.md](../SKILL.md).
 
 ```bash
 # Pipe via stdin (quick snippets)
-echo "user_input = request.GET['id']" | ai-delegate audit --tier fast
+echo "user_input = request.GET['id']" | ai-delegate audit
 
 # Read from file
-ai-delegate audit --tier fast --file src/auth.py
+ai-delegate audit --file src/auth.py
 
 # One file per run
-ai-delegate architecture --tier fast --file src/service.py
+ai-delegate architecture --file src/service.py
 ```
 
 ## Examples
@@ -51,20 +51,20 @@ ai-delegate architecture --tier fast --file src/service.py
 
 ```bash
 # Quick security audit
-echo "password = request.POST['pwd']" | ai-delegate audit --tier fast
+echo "password = request.POST['pwd']" | ai-delegate audit
 
 # Full file audit with deep tier
 ai-delegate audit --tier deep --file src/auth.py
 
 # Custom model for security
-ai-delegate audit --tier fast --model glm-5:cloud --file src/auth.py
+ai-delegate audit --model glm-5:cloud --file src/auth.py
 ```
 
 ### Performance Analysis
 
 ```bash
 # Performance analysis
-ai-delegate analyze --tier fast --file src/api.py
+ai-delegate analyze --file src/api.py
 
 # Deep performance analysis
 ai-delegate analyze --tier deep --file src/api.py
@@ -74,28 +74,28 @@ ai-delegate analyze --tier deep --file src/api.py
 
 ```bash
 # Review architecture documentation
-ai-delegate architecture --tier fast --file ./docs/architecture.md
+ai-delegate architecture --file ./docs/architecture.md
 
 # Review a source file
-ai-delegate architecture --tier fast --file src/service.py
+ai-delegate architecture --file src/service.py
 ```
 
 ### Output Formats
 
 ```bash
 # JSON (default, machine-readable)
-ai-delegate audit --tier fast --file src/auth.py
+ai-delegate audit --file src/auth.py
 
 # Text (human-readable)
-ai-delegate audit --tier fast --output text --file src/auth.py
+ai-delegate audit --output text --file src/auth.py
 
 # Verbose logging
-ai-delegate analyze --tier fast -v --file src/api.py
+ai-delegate analyze -v --file src/api.py
 ```
 
 ## Output Format
 
-**JSON (default), `--tier fast`:**
+**JSON (default)**, here with `--tier fast`. Stdout holds only the result; progress, cost and the rating prompt go to stderr:
 
 ```json
 {

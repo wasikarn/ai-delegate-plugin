@@ -14,14 +14,14 @@ print(score.level, score.domains)  # "low" | "medium" | "high"
 # BackendClient uses the Anthropic SDK against the local Ollama server
 config = TaskConfig.from_task_type("audit")
 client = BackendClient(model=config.default_model)
-verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="auto")
 
 print(verdict.tier_used, verdict.consensus_score)
 for finding in verdict.findings:
     print(finding.severity, finding.issue)
 ```
 
-In `standard` and `deep` the adjudicated text is in `verdict.raw_output`; `verdict.findings` stays empty.
+In `standard` and `deep`, `verdict.raw_output` also holds the full adjudicator JSON. `analyze` raises `RuntimeError` when every expert fails.
 
 ## Per-expert Models and Sparse Topology
 

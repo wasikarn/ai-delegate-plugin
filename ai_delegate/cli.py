@@ -84,7 +84,7 @@ def run_analysis(
     effective_model = model or _DEFAULT_MODELS.get(task_type, FALLBACK_MODEL)
     cli_name = _cli_for_model(effective_model)
     if verbose:
-        print(f"CLI: {cli_name} | Model: {effective_model}")
+        print(f"CLI: {cli_name} | Model: {effective_model}", file=sys.stderr)
 
     # Create client
     client = BackendClient(
@@ -509,7 +509,7 @@ Examples:
     parser.add_argument(
         "--no-adaptive",
         action="store_true",
-        help="Disable adaptive CLI routing (use static priority map)",
+        help="No effect: there is no adaptive routing. Kept so existing scripts still run",
     )
     parser.add_argument(
         "--no-rating",
@@ -525,6 +525,9 @@ Examples:
         validation_result = validate_file_path(args.file)
         if not validation_result.valid:
             print(f"Error: {validation_result.error}", file=sys.stderr)
+            sys.exit(1)
+        if args.file.is_dir():
+            print(f"Error: {args.file} is a directory. Pass one file.", file=sys.stderr)
             sys.exit(1)
         content = args.file.read_text()
     else:
@@ -542,11 +545,14 @@ Examples:
     if args.verbose:
         task_name = TASK_DISPLAY_NAMES.get(args.task_type, args.task_type.upper())
         task_desc = TASK_EXPERT_DESCRIPTIONS.get(args.task_type, "")
-        print(f"Task: {task_name}")
-        print(f"Description: {task_desc}")
-        print(f"Tier: {args.tier}")
-        print(f"Model: {args.model or DEFAULT_MODELS.get(args.task_type, 'default')}")
-        print("---")
+        print(
+            f"Task: {task_name}\n"
+            f"Description: {task_desc}\n"
+            f"Tier: {args.tier}\n"
+            f"Model: {args.model or DEFAULT_MODELS.get(args.task_type, 'default')}\n"
+            "---",
+            file=sys.stderr,
+        )
 
     # Apply flow preset (overrides --tier and --elicit)
     tier = args.tier
@@ -560,7 +566,7 @@ Examples:
     # Always show which model/CLI will be used
     from .constants import FALLBACK_MODEL
     effective_model = args.model or DEFAULT_MODELS.get(args.task_type, FALLBACK_MODEL)
-    print(f"Using: {_format_model_display(effective_model)}")
+    print(f"Using: {_format_model_display(effective_model)}", file=sys.stderr)
 
     # Run analysis
     try:
@@ -629,9 +635,9 @@ Examples:
         run_id = result.get("_run_id")
         if run_id and not args.no_rating:
             try:
-                rating_input = input(
-                    "Was this result useful? (y/n, Enter to skip): "
-                ).strip().lower()
+                # Prompt on stderr: stdout holds the result
+                print("Was this result useful? (y/n, Enter to skip): ", end="", file=sys.stderr, flush=True)
+                rating_input = input().strip().lower()
                 if rating_input in ("y", "n"):
                     AnalysisMemory().store_rating(run_id, 1 if rating_input == "y" else 0)
             except EOFError:
@@ -640,16 +646,10 @@ Examples:
         if args.show_cost:
             from .cost_tracker import CostTracker
             tracker = CostTracker()
-            # Use content length to estimate costs per expert in result
-            model = args.model or "glm-5:cloud"
-            for finding in result.get("findings", []):
-                expert = finding.get("metadata", {}).get("expert", "expert") if isinstance(finding, dict) else "expert"
-                usage = tracker.estimate_from_content(content, model=model, expert_name=expert)
-                tracker.record(usage)
-            if not result.get("findings"):
-                usage = tracker.estimate_from_content(content, model=model)
-                tracker.record(usage)
-            print("\n" + tracker.report().format_summary())
+            # Estimate each expert's first pass from the content length
+            for expert in create_task_config(args.task_type).experts:
+                tracker.record(tracker.estimate_from_content(content, model=effective_model, expert_name=expert))
+            print("\n" + tracker.report().format_summary(), file=sys.stderr)
 
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)

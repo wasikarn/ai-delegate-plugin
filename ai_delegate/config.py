@@ -48,7 +48,7 @@ TASK_EXPERT_DESCRIPTIONS: Dict[str, str] = {
     TaskTypes.ARCHITECTURE: "Design Patterns, SOLID Principles, Scalability/Coupling",
     TaskTypes.REFACTOR: "Simplification, Patterns, Performance",
     TaskTypes.MIGRATE: "API Compatibility, Dependencies, Testing",
-    TaskTypes.REVIEW: "Multi-domain review experts",
+    TaskTypes.REVIEW: "Correctness, OWASP Top 10, Algorithm Complexity, SOLID Principles",
     TaskTypes.DOCS: "Documentation Quality, Completeness, Clarity",
     TaskTypes.TEST: "Coverage Analysis, Edge Cases, Integration Tests",
     TaskTypes.EXPLAIN: "Code Understanding, Logic Flow, Dependencies",
@@ -215,6 +215,14 @@ EXPERT_CONFIGS: Dict[str, Dict[str, str]] = {
         "api": "You are an API Migration Expert specializing in API versioning, breaking changes, backward compatibility. Identify migration risks.",
         "dependencies": "You are a Dependency Migration Expert specializing in package migrations, version conflicts, deprecation handling. Identify dependency risks.",
     },
+}
+
+# Code review: one expert from each main domain, plus correctness
+EXPERT_CONFIGS["review"] = {
+    "correctness": "You are a Code Correctness Expert specializing in logic errors, edge cases, error handling, race conditions, resource leaks. Identify bugs with the input or state that triggers them.",
+    ExpertDomains.OWASP: EXPERT_CONFIGS[ExpertDomains.SECURITY][ExpertDomains.OWASP],
+    ExpertDomains.COMPLEXITY: EXPERT_CONFIGS[ExpertDomains.PERFORMANCE][ExpertDomains.COMPLEXITY],
+    ExpertDomains.SOLID: EXPERT_CONFIGS[ExpertDomains.ARCHITECTURE][ExpertDomains.SOLID],
 }
 
 # =============================================================================

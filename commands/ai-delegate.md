@@ -1,6 +1,6 @@
 ---
 name: ai-delegate
-description: Multi-agent code analysis with domain experts. Use for security audits, performance analysis, architecture reviews, refactoring and migration analysis. Analyzes code through multiple expert perspectives and synthesizes findings.
+description: Multi-agent code analysis with domain experts. Use for security audits, performance analysis, architecture reviews, refactoring, migration analysis and code reviews. Analyzes code through multiple expert perspectives and synthesizes findings.
 argument-hint: <task> [--file <path>] [--model <model>] [--tier <tier>]
 allowed-tools: ["Read", "Grep", "Glob", "Bash"]
 ---
@@ -16,7 +16,7 @@ Multi-agent code analysis with domain expert debate system.
 | `audit` | Security audit | OWASP, Auth, Input |
 | `analyze` | Performance analysis | Complexity, Database, Memory |
 | `architecture` | Design review | Patterns, SOLID, Scalability |
-| `review` | Code review | No experts configured yet |
+| `review` | Code review | Correctness, OWASP, Complexity, SOLID |
 | `refactor` | Refactoring analysis | Simplification, Patterns |
 | `migrate` | Migration risks | API, Dependencies |
 
@@ -32,13 +32,13 @@ Multi-agent code analysis with domain expert debate system.
 
 ```bash
 # Security audit
-ai-delegate audit --tier fast --file src/auth.py
+ai-delegate audit --file src/auth.py
 
 # Performance analysis with specific model
-ai-delegate analyze --tier fast --file src/api.py --model kimi-k2.5:cloud
+ai-delegate analyze --file src/api.py --model kimi-k2.5:cloud
 
 # Architecture review
-ai-delegate architecture --tier fast --file src/service.py
+ai-delegate architecture --file src/service.py
 ```
 
 ## How It Works

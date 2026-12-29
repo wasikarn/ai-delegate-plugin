@@ -1,7 +1,7 @@
 ---
 name: ai-delegate
 description: |
-  Multi-agent debate system for code analysis. Domain experts (security, performance, architecture, refactor, migrate) analyze in parallel, debate findings, and an adjudicator synthesizes the final verdict. Plugin agents also cover testing, database and code quality. Runs on Ollama cloud models, with Claude as fallback. TRIGGER on security audit, performance analysis, architecture review, refactoring, migration, testing analysis.
+  Multi-agent debate system for code analysis. Domain experts (security, performance, architecture, refactor, migrate) analyze in parallel, debate findings, and an adjudicator synthesizes the final verdict. Plugin agents also cover testing, database and code quality. Runs on Ollama cloud models, with Claude as fallback. TRIGGER on code review, security audit, performance analysis, architecture review, refactoring, migration, testing analysis.
 license: MIT
 compatibility: Python 3.10+. Ollama server; Claude CLI for fallback.
 metadata:
@@ -17,30 +17,26 @@ Multi-agent delegation with domain expert debate.
 
 ```bash
 # Security audit
-ai-delegate audit --tier fast --file src/auth.py
+ai-delegate audit --file src/auth.py
 
 # Performance analysis
-ai-delegate analyze --tier fast --file src/api.py
+ai-delegate analyze --file src/api.py
 
 # Architecture review
-ai-delegate architecture --tier fast --file src/service.py
+ai-delegate architecture --file src/service.py
 
 # Refactoring analysis
-ai-delegate refactor --tier fast --file src/legacy.py
+ai-delegate refactor --file src/legacy.py
 
 # Migration analysis
-ai-delegate migrate --tier fast --file src/client.py
+ai-delegate migrate --file src/client.py
 ```
 
 Known limits:
 
-- `standard` and `deep` return `findings: []` and `consensus_score: 0.0` from the CLI; the adjudicated text is only in
-  `Verdict.raw_output` (Python API). `audit`, `architecture` and `migrate` use `deep` under `--tier auto`, so pass
-  `--tier fast` to get findings from the CLI.
-- `review` has no experts configured, so it reports nothing.
-- `--file` takes one file. A directory fails.
-- `--no-adaptive` is accepted but has no effect.
-- The CLI prints a `Using: ...` line before the JSON.
+- `--file` takes one file per run, not a directory.
+- `consensus_score` counts findings as agreed only when experts use the same severity and wording, so it is often low.
+- `--no-adaptive` has no effect.
 
 For testing, code quality and database analysis, use the plugin agents (`testing-expert`, `code-quality-expert`,
 `database-expert`); the CLI has no task for them.
@@ -54,6 +50,7 @@ For testing, code quality and database analysis, use the plugin agents (`testing
 | **Architecture** | Patterns, SOLID, Scalability | Design, coupling, cohesion |
 | **Refactor** | Simplification, Patterns | Code improvements, complexity reduction |
 | **Migrate** | API, Dependencies | Migration risks, breaking changes |
+| **Review** | Correctness, OWASP, Complexity, SOLID | One expert from each main domain |
 | **Testing** | Coverage, Quality, Mocking | Test gaps, quality issues |
 | **Code Quality** | Smells, Maintainability | Readability, standards, debt |
 | **Database** | Schema, Queries, Migrations | Schema design, query optimization |
@@ -101,7 +98,7 @@ The Python package also has `ModelAssigner`, which gives each catalog agent an e
 | `architecture` | Architecture | Patterns, SOLID, coupling |
 | `refactor` | Refactor | Complexity, smells, patterns |
 | `migrate` | Migrate | API changes, dependencies |
-| `review` | Multi-domain | No experts configured yet |
+| `review` | Multi-domain | Correctness, OWASP, complexity, SOLID |
 
 ## Python API
 
@@ -117,7 +114,7 @@ print(score.level, score.domains)  # "low" | "medium" | "high"
 # BackendClient uses the Anthropic SDK against the local Ollama server
 config = TaskConfig.from_task_type("audit")
 client = BackendClient(model=config.default_model)
-verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="fast")
+verdict = DebateOrchestrator(client=client, task_config=config).analyze(content, tier="auto")
 
 print(verdict.tier_used, verdict.consensus_score)
 for finding in verdict.findings:

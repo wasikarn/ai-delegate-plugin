@@ -5,6 +5,13 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import List
 
+from .debate.orchestrator import (
+    FINDINGS_FORMAT,
+    VERDICT_FORMAT,
+    ConsensusCalculator,
+    parse_verdict_fields,
+    require_expert_success,
+)
 from .models import ExpertResult, Finding, Verdict, TaskConfig, Tier
 
 logger = logging.getLogger(__name__)
@@ -25,6 +32,7 @@ class PartyDebate:
     def run(self, content: str) -> Verdict:
         """Run party mode debate and return final verdict."""
         round1_results = self._run_round1(content)
+        require_expert_success(round1_results)
         if self.verbose:
             logger.info(f"[Party] Round 1 complete: {len(round1_results)} experts responded")
 
@@ -33,6 +41,7 @@ class PartyDebate:
             logger.info("[Party] Round 2 complete: debate finished")
 
         verdict = self._adjudicate(round1_results + round2_results)
+        verdict.consensus_score = ConsensusCalculator.calculate(round1_results).score
         return verdict
 
     def _run_round1(self, content: str) -> List[ExpertResult]:
@@ -63,7 +72,8 @@ Content to analyze:
 ```
 
 ROUND 1: Provide your initial analysis.
-Output JSON with findings array."""
+Output JSON with:
+{FINDINGS_FORMAT}"""
 
         output = self.client.run_json(prompt)
         findings = [
@@ -145,12 +155,14 @@ PARTY DEBATE TRANSCRIPT:
 {all_findings_text}
 
 Synthesize all rounds of debate into a final verdict.
+{VERDICT_FORMAT}
 {self.task_config.output_format}"""
 
         output = self.client.run_json(prompt)
         return Verdict(
             task_type=self.task_config.task_type,
-            consensus_score=0.8,
+            consensus_score=0.0,  # Set in run()
             tier_used=Tier.STANDARD.value,
             raw_output=json.dumps(output),
+            **parse_verdict_fields(output, all_results),
         )

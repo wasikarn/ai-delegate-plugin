@@ -400,7 +400,7 @@ class BackendClient(AIClient):
 
         if self.cli_type == "claude":
             return self._run_with_error_handling(
-                lambda: self._run_fallback(effective_prompt), "claude"
+                lambda: self._run_fallback(effective_prompt, model=self.model), "claude"
             )
         else:  # ollama (default)
             try:
@@ -470,8 +470,8 @@ class BackendClient(AIClient):
                 raise rate_limit_error
             raise RuntimeError(f"Ollama SDK call failed: {e}") from e
 
-    def _run_fallback(self, prompt: str) -> str:
-        """Run fallback using Claude CLI."""
+    def _run_fallback(self, prompt: str, model: Optional[str] = None) -> str:
+        """Run the Claude CLI with the given model (default: the fallback model)."""
         if not self._claude_available:
             raise RuntimeError(
                 "Rate limited and Claude CLI not available for fallback"
@@ -480,7 +480,7 @@ class BackendClient(AIClient):
         cmd = [
             "claude",
             "-p", prompt,
-            "--model", self.fallback_model,
+            "--model", model or self.fallback_model,
         ]
 
         if self.verbose:

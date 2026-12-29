@@ -45,6 +45,11 @@ class TestHookBlocksInvalidAiDelegateTask:
         result = run_hook("ai-delegate unknown-task --file src/main.py")
         assert result.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
 
+    @pytest.mark.parametrize("task", ["test", "quality", "database"])
+    def test_task_the_cli_does_not_have_is_denied(self, task):
+        result = run_hook(f"ai-delegate {task} --file src/main.py")
+        assert result.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
+
     def test_ai_delegate_without_task_is_denied(self):
         result = run_hook("ai-delegate --file src/main.py")
         assert result.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
@@ -63,3 +68,21 @@ class TestHookAllowsValidAiDelegateCommands:
     def test_help_flag_is_allowed(self):
         result = run_hook("ai-delegate --help")
         assert result == {}
+
+    @pytest.mark.parametrize("sub", ["rate --last y", "search xss", "catalog --json", "assess --file a.py", "memory check"])
+    def test_subcommands_are_allowed(self, sub):
+        assert run_hook(f"ai-delegate {sub}") == {}
+
+
+@pytest.mark.parametrize("prompt,agent", [
+    ("improve unit test coverage", "testing-expert"),
+    ("check readability", "code-quality-expert"),
+    ("look at the schema", "database-expert"),
+])
+def test_prompt_hook_suggests_an_agent_when_the_cli_has_no_task(prompt, agent):
+    hook = HOOK.parent / "detect-analysis-task.sh"
+    out = subprocess.run(["bash", str(hook)], input=json.dumps({"prompt": prompt}), capture_output=True, text=True).stdout
+    context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert agent in context
+    assert "ai-delegate " not in context
+    assert (HOOK.parent.parent / "agents" / f"{agent}.md").exists()
